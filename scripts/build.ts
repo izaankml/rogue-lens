@@ -27,6 +27,8 @@ const buildOptions: esbuild.BuildOptions = {
 await mkdir(outputDirectory, { recursive: true });
 await writeFile(projectPath("dist/manifest.json"), `${JSON.stringify({ ...extensionManifest, version }, null, 2)}\n`);
 await cp(projectPath("static/icons"), projectPath("dist/icons"), { recursive: true });
+// The toolbar button's menu of guide links.
+await cp(projectPath("static/popup.html"), projectPath("dist/popup.html"));
 
 if (process.argv.includes("--watch")) {
   const buildContext = await esbuild.context(buildOptions);
