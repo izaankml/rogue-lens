@@ -1,90 +1,113 @@
+import type { FramedSpriteView, TextureFrameView } from "../game-types.ts";
 import { CLASS_PREFIX } from "../overlay.ts";
-import type { TextColors } from "../palettes.ts";
 
-/** An area of the game canvas, in canvas pixels. */
-export interface CanvasArea {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+/**
+ * The Terastallize button's outline color, #202028, in every frame and theme. Matching it exactly
+ * leaves alone the dark pixels inside some frames, such as Stellar's.
+ */
+const OUTLINE_RGB = [0x20, 0x20, 0x28] as const;
 
-// Built in functions, so that loading this module has no effects of its own.
-const highlightClass = (): string => `${CLASS_PREFIX}-highlight`;
+/**
+ * Recolors a sprite's dark outline, such as the Terastallize button's, which has no text to color.
+ * It draws the outline again in the new color over the game's canvas and leaves the sprite as is.
+ */
+export class SpriteOutlineLayer {
+  private canvas: HTMLCanvasElement | null = null;
+  private drawnKey: string | null = null;
 
-const highlightStyles = (): string => `
-.${highlightClass()} {
-  position: fixed;
-  z-index: 2147483646;
-  box-sizing: border-box;
-  border: var(--rogue-lens-highlight-width) solid var(--rogue-lens-highlight-color);
-  box-shadow: 0 0 0 var(--rogue-lens-highlight-width) var(--rogue-lens-highlight-shadow);
-  pointer-events: none;
-  animation: ${CLASS_PREFIX}-highlight-pulse 0.8s ease-in-out infinite alternate;
-}
-@keyframes ${CLASS_PREFIX}-highlight-pulse {
-  to { opacity: 0.4; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .${highlightClass()} { animation: none; }
-}
-`;
-
-/** Space between an outlined object and its outline, in UI pixels. */
-const OUTLINE_GAP = 1;
-
-/** Outlines what to choose where the game shows no text to color, such as the Terastallize button. */
-export class HighlightLayer {
-  private readonly boxes: HTMLDivElement[] = [];
-  private stylesAdded = false;
-
-  /** Outlines each area; `uiPixelSize` is CSS pixels per game UI pixel. */
-  show(areas: readonly CanvasArea[], canvas: HTMLCanvasElement, uiPixelSize: number, colors: TextColors): void {
-    const canvasRect = canvas.getBoundingClientRect();
-    if (canvas.width === 0 || canvas.height === 0) {
+  show(sprite: FramedSpriteView | null, gameCanvas: HTMLCanvasElement, color: string): void {
+    const frame = sprite?.visible ? sprite.frame : undefined;
+    const bounds = sprite?.getBounds();
+    if (!frame || !bounds || bounds.width <= 0 || bounds.height <= 0 || gameCanvas.width === 0) {
       this.clear();
       return;
     }
-    const scaleX = canvasRect.width / canvas.width;
-    const scaleY = canvasRect.height / canvas.height;
-    const gap = OUTLINE_GAP * uiPixelSize;
-    const borderWidth = Math.max(2, Math.round(uiPixelSize * 0.75));
-    areas.forEach((area, index) => {
-      const box = this.getBox(index);
-      box.style.left = `${canvasRect.left + area.x * scaleX - gap - borderWidth}px`;
-      box.style.top = `${canvasRect.top + area.y * scaleY - gap - borderWidth}px`;
-      box.style.width = `${area.width * scaleX + 2 * (gap + borderWidth)}px`;
-      box.style.height = `${area.height * scaleY + 2 * (gap + borderWidth)}px`;
-      box.style.setProperty("--rogue-lens-highlight-width", `${borderWidth}px`);
-      box.style.setProperty("--rogue-lens-highlight-color", colors.fill);
-      box.style.setProperty("--rogue-lens-highlight-shadow", colors.shadow);
-      box.style.display = "block";
-    });
-    for (const box of this.boxes.slice(areas.length)) {
-      box.style.display = "none";
+    const canvas = this.getCanvas();
+    const drawKey = `${frame.texture.key}/${frame.name}/${color}`;
+    if (drawKey !== this.drawnKey) {
+      if (!drawOutline(canvas, frame, color)) {
+        this.clear();
+        return;
+      }
+      this.drawnKey = drawKey;
     }
+    const gameArea = gameCanvas.getBoundingClientRect();
+    const scaleX = gameArea.width / gameCanvas.width;
+    const scaleY = gameArea.height / gameCanvas.height;
+    canvas.style.left = `${gameArea.left + bounds.x * scaleX}px`;
+    canvas.style.top = `${gameArea.top + bounds.y * scaleY}px`;
+    canvas.style.width = `${bounds.width * scaleX}px`;
+    canvas.style.height = `${bounds.height * scaleY}px`;
+    canvas.style.display = "block";
   }
 
   clear(): void {
-    for (const box of this.boxes) {
-      box.style.display = "none";
+    if (this.canvas) {
+      this.canvas.style.display = "none";
     }
   }
 
-  private getBox(index: number): HTMLDivElement {
-    if (!this.stylesAdded) {
-      const style = document.createElement("style");
-      style.textContent = highlightStyles();
-      document.head.append(style);
-      this.stylesAdded = true;
+  private getCanvas(): HTMLCanvasElement {
+    if (!this.canvas) {
+      const canvas = document.createElement("canvas");
+      canvas.className = `${CLASS_PREFIX}-sprite-outline`;
+      Object.assign(canvas.style, {
+        position: "fixed",
+        zIndex: "2147483646",
+        pointerEvents: "none",
+        imageRendering: "pixelated",
+        display: "none",
+      });
+      document.body.append(canvas);
+      this.canvas = canvas;
     }
-    let box = this.boxes[index];
-    if (!box) {
-      box = document.createElement("div");
-      box.className = highlightClass();
-      document.body.append(box);
-      this.boxes.push(box);
-    }
-    return box;
+    return this.canvas;
   }
+}
+
+/** Draws the frame's outline pixels in `color` and leaves the rest clear. */
+function drawOutline(canvas: HTMLCanvasElement, frame: TextureFrameView, color: string): boolean {
+  const image = frame.source.image;
+  const rgb = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  if (!image || !rgb) {
+    return false;
+  }
+  canvas.width = frame.realWidth;
+  canvas.height = frame.realHeight;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) {
+    return false;
+  }
+  context.drawImage(
+    image,
+    frame.cutX,
+    frame.cutY,
+    frame.cutWidth,
+    frame.cutHeight,
+    frame.x,
+    frame.y,
+    frame.cutWidth,
+    frame.cutHeight,
+  );
+  let imageData: ImageData;
+  try {
+    imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+  } catch {
+    // The browser keeps an image from another origin unreadable.
+    return false;
+  }
+  const [red, green, blue] = [rgb[1], rgb[2], rgb[3]].map(channel => Number.parseInt(channel ?? "0", 16));
+  const { data } = imageData;
+  for (let index = 0; index < data.length; index += 4) {
+    const isOutline = (data[index + 3] ?? 0) > 0
+      && data[index] === OUTLINE_RGB[0]
+      && data[index + 1] === OUTLINE_RGB[1]
+      && data[index + 2] === OUTLINE_RGB[2];
+    data[index] = red ?? 0;
+    data[index + 1] = green ?? 0;
+    data[index + 2] = blue ?? 0;
+    data[index + 3] = isOutline ? 255 : 0;
+  }
+  context.putImageData(imageData, 0, 0);
+  return true;
 }

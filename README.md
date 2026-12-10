@@ -127,9 +127,11 @@ Load the `battle-search.line.json` the search writes on the settings page, under
 - after a faint, who to send in
 - after the last turn, to throw a Master Ball at the Pokémon to catch
 
-The game's own menus color what to choose, as the Meltan route colors a biome: green, or gold in the legacy theme. That covers Fight, Pokémon or Ball in the command menu, the move, the target's name in its HP bar, the Pokémon's name on the party screen, and Yes or No at the switch prompts. Each text gets its own color back once it is no longer the choice. The Terastallize button has no text, so it is outlined instead.
+The panel disappears as soon as the battle ends, once no enemy is left on the field.
 
-The battle's rolls are fixed by the save, so as each turn's commands are first asked for, the follower compares the HP and boss shields of the Pokémon on the field with those the search recorded. A difference means a command went in differently from the line, and the panel says which Pokémon differs and to refresh and start over. The panel also notes when the line was found on another game version than the one running. The settings page places the panel at the top left, center or right of the game, and its size follows the tooltip size setting.
+The game's own menus color what to choose, as the Meltan route colors a biome: green, or gold in the legacy theme. That covers Fight, Pokémon or Ball in the command menu, the move, the target's name in its HP bar, the Pokémon's name on the party screen, and Yes or No at the switch prompts. Each text gets its own color back once it is no longer the choice. The Terastallize button has no text, so its dark border is drawn in the same color instead.
+
+The battle's rolls are fixed by the save, so as each turn's commands are first asked for, the follower compares the HP and boss shields of the Pokémon on the field with those the search recorded. A difference means a command went in differently from the line, and the panel says which Pokémon differs and to refresh and start over. The panel also notes when the line was found on another game version than the one running. The settings page places the panel at the top left, center or right of the game. The panel holds at most three lines and is drawn at about two thirds of the game's UI scale, whatever the tooltip size setting, so it ends above the enemy HP bars.
 
 The code lives in `src/catch-line/`, and each call into it sits in a block labeled `personalBuild:`, which `pnpm package` drops. `pnpm package` also fails if any of the follower's code is left in the release.
 

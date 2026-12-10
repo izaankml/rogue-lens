@@ -244,6 +244,27 @@ export interface ContainerView extends BoundedObjectView {
   list: readonly BoundedObjectView[];
 }
 
+/** A sprite drawn from one frame of a texture, as the Terastallize button is. */
+export interface FramedSpriteView extends BoundedObjectView {
+  frame?: TextureFrameView;
+}
+
+/** Phaser's `Frame`: where a frame's pixels lie in its texture's image. */
+export interface TextureFrameView {
+  name: string;
+  texture: { key: string };
+  source: { image: CanvasImageSource | null };
+  cutX: number;
+  cutY: number;
+  cutWidth: number;
+  cutHeight: number;
+  /** Where a trimmed frame's pixels sit within its full size. */
+  x: number;
+  y: number;
+  realWidth: number;
+  realHeight: number;
+}
+
 /** A text whose colors the follower changes in place. */
 export interface ColorableTextView {
   visible: boolean;

@@ -1,7 +1,6 @@
 import {
   CANVAS_PIXELS_PER_UI_PIXEL,
   CLASS_PREFIX,
-  CORNER_MARGIN,
   createElement,
   createGameText,
   type GameTextFactory,
@@ -19,7 +18,10 @@ export interface PanelText {
   tone: TextTone;
 }
 
-/** What the panel shows: a title, then rows of a name and a command, or of one line of text. */
+/**
+ * What the panel shows: a title, then at most two rows, each of a name and a command or of one
+ * line of text.
+ */
 export interface PanelContent {
   title: string;
   rows: (readonly [PanelText] | readonly [PanelText, PanelText])[];
@@ -31,6 +33,14 @@ export interface PanelAppearance extends WindowAppearance {
   /** The game canvas's area in the viewport. */
   gameArea: DOMRect;
 }
+
+/**
+ * The panel's size relative to the game's UI, and its distance from the canvas edges in UI
+ * pixels. With these, a panel of three lines, the most it shows, ends above the enemy HP bars,
+ * whose top is 23.5 UI pixels down.
+ */
+const PANEL_SCALE = 0.65;
+const PANEL_MARGIN = 1;
 
 // The game's tooltip window, with no tab, as the catch unlocks window uses: the title on its first
 // line, then two columns, names and commands, with lines of text across both. Built in a function,
@@ -55,18 +65,20 @@ let stylesAdded = false;
 export class CatchLinePanel extends GameWindow {
   private renderedKey: string | null = null;
 
+  /** Shows the content; `appearance.uiPixelSize` is the game's own UI pixel size. */
   show(content: PanelContent, appearance: PanelAppearance): void {
-    const { element, theme } = this.prepare(appearance);
+    const panelPixelSize = appearance.uiPixelSize * PANEL_SCALE;
+    const { element, theme } = this.prepare({ ...appearance, uiPixelSize: panelPixelSize });
     if (!stylesAdded) {
       const style = document.createElement("style");
       style.textContent = panelStyles();
       document.head.append(style);
       stylesAdded = true;
     }
-    const renderKey = JSON.stringify([content, theme, appearance.uiPixelSize, appearance.palette]);
+    const renderKey = JSON.stringify([content, theme, panelPixelSize, appearance.palette]);
     if (renderKey !== this.renderedKey) {
       const toneColors = PALETTES[appearance.palette][theme];
-      const canvasPixelSize = appearance.uiPixelSize / CANVAS_PIXELS_PER_UI_PIXEL;
+      const canvasPixelSize = panelPixelSize / CANVAS_PIXELS_PER_UI_PIXEL;
       const text: GameTextFactory = (value, tone, kind) =>
         createGameText(value, toneColors[tone], kind, canvasPixelSize);
       element.dataset.kind = "catch-line";
@@ -99,7 +111,7 @@ function renderRows(content: PanelContent, text: GameTextFactory): HTMLElement {
 
 /** Places the window at the top of the game canvas. */
 function placeAtTop(element: HTMLElement, { position, gameArea, uiPixelSize }: PanelAppearance): void {
-  const margin = CORNER_MARGIN * uiPixelSize;
+  const margin = PANEL_MARGIN * uiPixelSize;
   const { width } = element.getBoundingClientRect();
   let left: number;
   if (position === "topLeft") {

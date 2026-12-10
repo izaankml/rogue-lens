@@ -26,6 +26,7 @@ import type {
   CommandUiHandlerView,
   ConfirmUiHandlerView,
   FightUiHandlerView,
+  FramedSpriteView,
   LineBattleSceneView,
   LinePhaseView,
   LinePokemonView,
@@ -36,7 +37,7 @@ import type {
 import { reportError } from "../page-status.ts";
 import type { Settings } from "../settings.ts";
 import { readWindowStyle } from "../window-style.ts";
-import { type CanvasArea, HighlightLayer } from "./highlights.ts";
+import { SpriteOutlineLayer } from "./highlights.ts";
 import {
   type CatchLine,
   type CatchLineRecord,
@@ -52,8 +53,8 @@ import { SPECIAL_OPTION_COLORS, type TextHighlight, TextHighlighter } from "./te
 
 const REFRESH_HINT: PanelText = { text: "Refresh and Continue to retry", tone: "text" };
 
-/** What to mark in the game's menus: a text to color, or the Terastallize button, which has no text. */
-type Highlight = TextHighlight | { kind: "area"; area: CanvasArea };
+/** What to mark in the game's menus: a text to color, or the Terastallize button, whose outline is colored. */
+type Highlight = TextHighlight | { kind: "sprite"; sprite: FramedSpriteView };
 
 /** How far the battle on screen has come along the line. */
 interface Progress {
@@ -80,7 +81,8 @@ let publishedSearchBattle: string | null = null;
 /** The game's battle style, read once per wave rather than every frame. */
 let battleStyleOfWave: { waveIndex: number; battleStyle: number | null } | null = null;
 /** Created on first use, so that loading this module has no effects of its own. */
-let display: { panel: CatchLinePanel; highlightLayer: HighlightLayer; textHighlighter: TextHighlighter } | null = null;
+let display: { panel: CatchLinePanel; outlineLayer: SpriteOutlineLayer; textHighlighter: TextHighlighter } | null =
+  null;
 
 /** Reads the line the bridge publishes, now and each time it changes. */
 export function watchCatchLine(): void {
@@ -101,11 +103,15 @@ export function watchCatchLine(): void {
 
 /** Runs every frame: updates the panel and the highlights, and describes the battle for the toolbar menu. */
 export function updateCatchLine(game: PhaserGameView, battleScene: unknown, settings: Settings): void {
-  display ??= { panel: new CatchLinePanel(), highlightLayer: new HighlightLayer(), textHighlighter: new TextHighlighter() };
-  const { panel, highlightLayer, textHighlighter } = display;
+  display ??= {
+    panel: new CatchLinePanel(),
+    outlineLayer: new SpriteOutlineLayer(),
+    textHighlighter: new TextHighlighter(),
+  };
+  const { panel, outlineLayer, textHighlighter } = display;
   const hideAll = (): void => {
     panel.hide();
-    highlightLayer.clear();
+    outlineLayer.clear();
     textHighlighter.clear();
   };
   try {
@@ -122,16 +128,16 @@ export function updateCatchLine(game: PhaserGameView, battleScene: unknown, sett
     const uiPixelSize = gameArea.width / UI_CANVAS_WIDTH;
     const windowStyle = readWindowStyle(scene);
     panel.show(view.content, {
-      uiPixelSize: uiPixelSize * settings.tooltipScale,
+      uiPixelSize,
       windowStyle,
       palette: settings.palette,
       position: record.panelPosition,
       gameArea,
     });
     const colors = SPECIAL_OPTION_COLORS[windowStyle?.isLegacy ? "legacy" : "modern"];
-    textHighlighter.show(view.highlights.filter(highlight => highlight.kind !== "area"), colors);
-    const areas = view.highlights.flatMap(highlight => (highlight.kind === "area" ? [highlight.area] : []));
-    highlightLayer.show(areas, canvas, uiPixelSize, colors);
+    textHighlighter.show(view.highlights.filter(highlight => highlight.kind !== "sprite"), colors);
+    const sprite = view.highlights.find(highlight => highlight.kind === "sprite")?.sprite ?? null;
+    outlineLayer.show(sprite, canvas, colors.fill);
   } catch (error) {
     hideAll();
     reportError(error);
@@ -143,6 +149,10 @@ function followLine(scene: LineBattleSceneView, gameVersion: string | null): Lin
   const battle = scene.currentBattle;
   if (!line || !battle || battle.waveIndex !== line.waveIndex || !isLineBattle(scene, line)) {
     progress = null;
+    return null;
+  }
+  // The battle is over once no enemy is left on the field, whether caught, fainted or fled.
+  if (!scene.getEnemyParty().some(enemy => enemy.isActive(true))) {
     return null;
   }
   const { turn } = battle;
@@ -171,23 +181,20 @@ function followLine(scene: LineBattleSceneView, gameVersion: string | null): Lin
       highlights: [],
     };
   }
-  const versionRows: PanelContent["rows"] =
-    gameVersion && gameVersion !== line.gameVersion
-      ? [[{ text: `Line from game ${line.gameVersion}`, tone: "evolution" }]]
-      : [];
+  const versionNote = gameVersion && gameVersion !== line.gameVersion ? `, line from ${line.gameVersion}` : "";
   if (turn === 1 && !progress.commandsStarted) {
-    return withRows(viewBeforeTurnOne(scene, line, phase), versionRows);
+    return withTitleNote(viewBeforeTurnOne(scene, line, phase), versionNote);
   }
   const partyHandler = currentHandler<PartyUiHandlerView>(scene, PARTY_UI_HANDLER_NAME);
   const finishedTurn = line.turns[turn - 2];
   if (partyHandler?.partyUiMode === PartyUiMode.FAINT_SWITCH && finishedTurn) {
-    return withRows(viewReplacement(scene, partyHandler, finishedTurn, turn - 1), versionRows);
+    return withTitleNote(viewReplacement(scene, partyHandler, finishedTurn, turn - 1), versionNote);
   }
   const plannedTurn = line.turns[turn - 1];
   if (!plannedTurn) {
     return viewAfterLine(scene, line);
   }
-  return withRows(viewTurn(scene, line, plannedTurn, turn), versionRows);
+  return withTitleNote(viewTurn(scene, line, plannedTurn, turn), versionNote);
 }
 
 /** Whether the battle on screen has the line's enemies. */
@@ -240,8 +247,9 @@ function describeFieldDifference(scene: LineBattleSceneView, expected: readonly 
   return null;
 }
 
-function withRows(view: LineView, rows: PanelContent["rows"]): LineView {
-  return { ...view, content: { ...view.content, rows: [...view.content.rows, ...rows] } };
+/** Adds a note to the title, which keeps the panel to its three lines. */
+function withTitleNote(view: LineView, note: string): LineView {
+  return { ...view, content: { ...view.content, title: view.content.title + note } };
 }
 
 /** The answers to the switch prompts as the battle loads, before turn 1. */
@@ -312,10 +320,7 @@ function viewTurn(scene: LineBattleSceneView, line: CatchLine, plannedTurn: Line
       ]);
     }
   }
-  if (plannedTurn.replacements.length > 0) {
-    const names = plannedTurn.replacements.map(species => nameOfSpecies(scene, species));
-    rows.push([{ text: `If one faints: ${names.join(", then ")}`, tone: "text" }]);
-  }
+  // Who to send in after a faint shows when the game asks for it, in `viewReplacement`.
   return {
     content: { title: `Turn ${turn} of ${line.turns.length}`, rows },
     highlights: findCommandHighlights(scene, plannedTurn),
@@ -358,7 +363,7 @@ function findCommandHighlights(scene: LineBattleSceneView, plannedTurn: LineTurn
     if (planned?.action.kind === "switch") {
       pushHighlight(highlights, commandText(commandHandler, BattleCommand.POKEMON));
     } else if (planned?.action.tera) {
-      pushHighlight(highlights, teraButtonArea(commandHandler));
+      pushHighlight(highlights, teraButton(commandHandler));
     } else if (planned) {
       pushHighlight(highlights, commandText(commandHandler, BattleCommand.FIGHT));
     }
@@ -441,15 +446,11 @@ function commandText(handler: CommandUiHandlerView, command: number): Highlight 
   return visibleText(commandTexts[command]);
 }
 
-function teraButtonArea(handler: CommandUiHandlerView): Highlight | null {
-  const button = handler.commandsContainer?.visible
+function teraButton(handler: CommandUiHandlerView): Highlight | null {
+  const button: FramedSpriteView | undefined = handler.commandsContainer?.visible
     ? handler.commandsContainer.list.find(child => child.name === TERA_BUTTON_NAME)
     : undefined;
-  if (!button?.visible) {
-    return null;
-  }
-  const { x, y, width, height } = button.getBounds();
-  return width > 0 && height > 0 ? { kind: "area", area: { x, y, width, height } } : null;
+  return button?.visible && button.frame ? { kind: "sprite", sprite: button } : null;
 }
 
 /** One line of the yes/no prompt, whose options share one text a line each. */
