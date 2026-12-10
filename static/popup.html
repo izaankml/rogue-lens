@@ -2,119 +2,99 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>PokeRogue guides</title>
+    <title>Rogue Lens</title>
+    <link rel="stylesheet" href="extension-pages.css" />
     <style>
-      :root {
-        color-scheme: light dark;
-        --bg: light-dark(#f4f6f9, #141a24);
-        --surface: light-dark(#ffffff, #1d2532);
-        --hover: light-dark(#fbf1d6, #33290f);
-        --ink: light-dark(#151a24, #e8ecf2);
-        --muted: light-dark(#5b6577, #9aa3b4);
-        --line: light-dark(#d6dce5, #2d3646);
-        --accent: light-dark(#8a6100, #f0c45a);
-      }
-      * {
-        box-sizing: border-box;
-      }
       body {
-        margin: 0;
-        width: 300px;
+        width: 320px;
         padding: 12px;
-        background: var(--bg);
-        color: var(--ink);
-        font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
       }
-      h1 {
-        margin: 0 0 10px;
-        font-size: 15px;
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
       }
-      h2 {
-        margin: 14px 0 6px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--muted);
-      }
-      ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 6px;
-      }
-      a {
-        display: grid;
-        gap: 2px;
+      .status {
+        margin-top: 10px;
         padding: 8px 10px;
         border: 1px solid var(--line);
+        border-left-width: 4px;
         border-radius: 6px;
         background: var(--surface);
-        color: inherit;
-        text-decoration: none;
       }
-      a:hover,
-      a:focus-visible {
-        background: var(--hover);
-        border-color: var(--accent);
-        outline: none;
+      .status[data-tone="good"] {
+        border-left-color: var(--good);
       }
-      a b {
-        font-weight: 600;
-        color: var(--accent);
+      .status[data-tone="warning"] {
+        border-left-color: var(--warning);
       }
-      a span {
-        font-size: 12px;
-        color: var(--muted);
+      .status .muted {
+        margin-top: 4px;
+        overflow-wrap: anywhere;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .controls label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .controls .buttons {
+        display: flex;
+        gap: 6px;
+      }
+      .controls button {
+        padding: 5px 8px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      #diagnostics-panel {
+        margin-top: 10px;
+      }
+      #diagnostics-panel p {
+        margin-bottom: 4px;
       }
     </style>
   </head>
   <body>
-    <h1>PokeRogue guides</h1>
+    <header>
+      <h1>Rogue Lens</h1>
+      <span class="muted" id="version"></span>
+    </header>
 
-    <h2>Pokédex "Fought"</h2>
-    <ul>
-      <li>
-        <a href="https://claude.ai/artifact/4To7f5kZ1GtM2Qz9cqvVfL" target="_blank" rel="noopener">
-          <b>Missing Fought Unlocks</b>
-          <span>Tarountula, Spewpa, Meltan and Arceus</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://claude.ai/artifact/AYayAsupzXhtXiavwjQq86" target="_blank" rel="noopener">
-          <b>Meltan Fought Unlock</b>
-          <span>Every classic route and fork, ranked</span>
-        </a>
-      </li>
-    </ul>
+    <div class="status" id="status" role="status">
+      <p id="status-text">Checking this tab</p>
+      <p class="muted" id="status-detail" hidden></p>
+    </div>
 
-    <h2>Endless</h2>
-    <ul>
-      <li>
-        <a href="https://claude.ai/artifact/5KZGxFxcuigp6vG3dKdKcT" target="_blank" rel="noopener">
-          <b>Endless Run Plan</b>
-          <span>Team, tutors, items, battle plans and roadmap</span>
-        </a>
-      </li>
-      <li>
-        <a
-          href="https://docs.google.com/document/d/1SdRwHLR5G5H_ZLHlB9W5ZsOe6Zoe4zDxTiVyOTXcfVk/edit"
-          target="_blank"
-          rel="noopener"
-        >
-          <b>The Great Endless Guide</b>
-          <span>Community guide by Tempest</span>
-        </a>
-      </li>
-      <li>
-        <a
-          href="https://docs.google.com/document/d/1vAgiz1xfT3Ul-ZEmP7B4saDt_kX-_mnAIe3pu8kv-rk/edit"
-          target="_blank"
-          rel="noopener"
-        >
-          <b>Updated Endless Grinding Guide</b>
-          <span>Community grinding guide</span>
-        </a>
-      </li>
-    </ul>
+    <div class="controls">
+      <label title="The keyboard shortcut does the same">
+        <input type="checkbox" id="enabled" />
+        Enabled
+      </label>
+      <div class="buttons">
+        <button type="button" id="open-settings">Settings</button>
+        <button type="button" id="copy-diagnostics">Copy diagnostics</button>
+      </div>
+    </div>
+
+    <div id="diagnostics-panel" hidden>
+      <p class="muted" id="diagnostics-note"></p>
+      <textarea id="diagnostics" rows="6" readonly></textarea>
+    </div>
+
+    <nav class="guides" id="guides" aria-label="Guides"></nav>
+
+    <p class="disclaimer">
+      Unofficial. Not affiliated with PokeRogue, Pagefault Games, Nintendo, Game Freak or The Pokémon Company.
+    </p>
+
+    <script src="popup.js"></script>
   </body>
 </html>

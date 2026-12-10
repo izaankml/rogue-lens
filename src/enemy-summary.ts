@@ -6,7 +6,6 @@ import {
   PASSIVE_UNLOCKED,
   SAME_SPECIES_EGG_CANDY_COSTS,
   SHARED_DEX_ATTR_MASK,
-  STAT_LABELS,
   VALUE_REDUCTION_MAX,
   VARIANT_DEX_ATTRS,
 } from "./constants.ts";
@@ -17,6 +16,7 @@ import type {
   SpeciesView,
   StarterDataEntryView,
 } from "./game-types.ts";
+import type { Messages } from "./messages.ts";
 
 /**
  * `done` marks complete progress, reached by every stage of the starter's line where each stage
@@ -60,6 +60,7 @@ export interface SummaryContext {
   hasIvScanner: boolean;
   /** Looks up a starter species, which the enemy object does not reference directly. */
   findStarterSpecies(speciesId: number): SpeciesView | undefined;
+  messages: Messages;
 }
 
 /** A caught starter's saved progress. */
@@ -73,18 +74,19 @@ interface StarterLine {
 export function summarizeEnemy(enemy: EnemyPokemonView, context: SummaryContext): EnemySummary {
   const baseStats = getSpeciesBaseStats(enemy);
   const starterLine = enemy.hasTrainer() ? null : findCaughtStarterLine(enemy.species.getRootSpeciesId(), context);
+  const { messages } = context;
   return {
     kind: "enemy",
-    title: `${enemy.name}  Lv. ${enemy.level}`,
+    title: messages.enemyTitle(enemy.name, enemy.level),
     baseStats: baseStats.map((value, statIndex) => ({
-      label: STAT_LABELS[statIndex] ?? "?",
+      label: messages.statLabels[statIndex] ?? "?",
       value,
       ivState: starterLine
         ? getLineProgressState(starterLine.dexEntries, dexEntry => (dexEntry.ivs[statIndex] ?? 0) >= MAX_IV)
         : "info",
     })),
     baseStatTotal: baseStats.reduce((total, value) => total + value, 0),
-    starterProgress: starterLine ? listStarterProgress(starterLine, context.gameData) : [],
+    starterProgress: starterLine ? listStarterProgress(starterLine, context.gameData, messages) : [],
   };
 }
 
@@ -151,37 +153,34 @@ function findCaughtStarterLine(speciesId: number, { gameData, findStarterSpecies
 function listStarterProgress(
   { speciesId, species, starterEntry, dexEntries }: StarterLine,
   gameData: GameDataView,
+  messages: Messages,
 ): ProgressItem[] {
   const eggMoveCount = countSetBits(starterEntry.eggMoves, EGG_MOVE_COUNT);
   // A value reduction of zero leaves the base cost, which egg prices are based on.
   const eggCandyCost = getSameSpeciesEggCandyCost(gameData.getSpeciesStarterValue(speciesId, 0));
   return [
     {
-      text: starterEntry.passiveAttr & PASSIVE_UNLOCKED ? "Passive" : "Passive Locked",
+      text: starterEntry.passiveAttr & PASSIVE_UNLOCKED ? messages.passive : messages.passiveLocked,
       state: starterEntry.passiveAttr & PASSIVE_UNLOCKED ? "done" : "missing",
     },
     {
-      text: `Egg Moves ${eggMoveCount}/${EGG_MOVE_COUNT}`,
+      text: messages.eggMoves(eggMoveCount, EGG_MOVE_COUNT),
       state: eggMoveCount === EGG_MOVE_COUNT ? "done" : "missing",
     },
     {
-      text: `Cost Reduction ${starterEntry.valueReduction}/${VALUE_REDUCTION_MAX}`,
+      text: messages.costReduction(starterEntry.valueReduction, VALUE_REDUCTION_MAX),
       state: starterEntry.valueReduction >= VALUE_REDUCTION_MAX ? "done" : "missing",
     },
-    getNatureProgress(dexEntries),
-    getVariantProgress(dexEntries.starter, species),
-    {
-      text:
-        eggCandyCost === null ? `${starterEntry.candyCount} Candy` : `${starterEntry.candyCount}/${eggCandyCost} Candy`,
-      state: "info",
-    },
+    getNatureProgress(dexEntries, messages),
+    getVariantProgress(dexEntries.starter, species, messages),
+    { text: messages.candy(starterEntry.candyCount, eggCandyCost), state: "info" },
   ];
 }
 
 /** How many natures the starter has unlocked, out of all of them, rated across its line. */
-export function getNatureProgress(dexEntries: LineDexEntries): ProgressItem {
+export function getNatureProgress(dexEntries: LineDexEntries, messages: Messages): ProgressItem {
   return {
-    text: `Natures ${countUnlockedNatures(dexEntries.starter)}/${NATURE_NAMES.length}`,
+    text: messages.natures(countUnlockedNatures(dexEntries.starter), NATURE_NAMES.length),
     state: getLineProgressState(dexEntries, dexEntry => countUnlockedNatures(dexEntry) === NATURE_NAMES.length),
   };
 }
@@ -195,17 +194,21 @@ function countUnlockedNatures(dexEntry: DexEntryView): number {
  * How many shiny variants the dex entry has unlocked, out of those the species has sprites for.
  * Without the species object, the total is unknown and only the unlocked count is shown.
  */
-function getVariantProgress(dexEntry: DexEntryView, species: SpeciesView | undefined): ProgressItem {
+function getVariantProgress(
+  dexEntry: DexEntryView,
+  species: SpeciesView | undefined,
+  messages: Messages,
+): ProgressItem {
   // Non-shiny catches set the default variant bit too, so variants count only once a shiny is caught.
   const shinyAttr = dexEntry.caughtAttr & DexAttr.SHINY ? dexEntry.caughtAttr : 0n;
   const obtainableAttr = species?.getFullUnlocksData() ?? SHARED_DEX_ATTR_MASK;
   const obtainableVariants = VARIANT_DEX_ATTRS.filter(variantAttr => obtainableAttr & variantAttr);
   const variantCount = obtainableVariants.filter(variantAttr => shinyAttr & variantAttr).length;
   if (!species) {
-    return { text: `Variants ${variantCount}`, state: "info" };
+    return { text: messages.variants(variantCount, null), state: "info" };
   }
   return {
-    text: `Variants ${variantCount}/${obtainableVariants.length}`,
+    text: messages.variants(variantCount, obtainableVariants.length),
     state: variantCount === obtainableVariants.length ? "done" : "missing",
   };
 }

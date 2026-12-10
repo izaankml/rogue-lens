@@ -7,6 +7,8 @@ import {
 } from "./constants.ts";
 import type { BattleSceneView, OptionSelectConfigView, OptionSelectUiHandlerView } from "./game-types.ts";
 import { pickMeltanRouteBiomes } from "./meltan-route.ts";
+import { getSettings } from "./page-settings.ts";
+import { debugLog, reportError } from "./page-status.ts";
 
 let wrappedHandlerList: readonly unknown[] | undefined;
 
@@ -29,9 +31,12 @@ export function highlightMeltanRouteBiomes(battleScene: BattleSceneView): void {
     const show = optionSelectHandler.show;
     optionSelectHandler.show = args => {
       try {
-        colorMeltanRouteOptions(battleScene, args[0] as OptionSelectConfigView | undefined);
+        const { enabled, meltanRoute, meltanRouteNearBest } = getSettings();
+        if (enabled && meltanRoute) {
+          colorMeltanRouteOptions(battleScene, args[0] as OptionSelectConfigView | undefined, meltanRouteNearBest);
+        }
       } catch (error) {
-        console.error("[pokerogue-enemy-hover]", error);
+        reportError(error);
       }
       return show.call(optionSelectHandler, args);
     };
@@ -42,7 +47,11 @@ export function highlightMeltanRouteBiomes(battleScene: BattleSceneView): void {
  * Colors the offered biomes on the best Meltan route. Only classic runs follow the simulated
  * waves, and the hunt ends once the Pokédex counts Meltan as fought.
  */
-function colorMeltanRouteOptions(battleScene: BattleSceneView, config: OptionSelectConfigView | undefined): void {
+function colorMeltanRouteOptions(
+  battleScene: BattleSceneView,
+  config: OptionSelectConfigView | undefined,
+  includeNearBest: boolean,
+): void {
   const { phaseManager, gameMode, gameData, currentBattle } = battleScene;
   const options = config?.options;
   if (
@@ -59,7 +68,9 @@ function colorMeltanRouteOptions(battleScene: BattleSceneView, config: OptionSel
   const routeBiomes = pickMeltanRouteBiomes(
     currentBattle.waveIndex,
     optionBiomes.filter(biome => biome !== undefined),
+    includeNearBest,
   );
+  debugLog("Meltan route at wave", currentBattle.waveIndex, "offered", optionBiomes, "highlighted", routeBiomes);
   options.forEach((option, optionIndex) => {
     const biome = optionBiomes[optionIndex];
     if (biome !== undefined && routeBiomes.includes(biome)) {

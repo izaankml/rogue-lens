@@ -117,9 +117,6 @@ export const MELTAN_SPECIES_ID = 808;
  */
 export const SPECIAL_OPTION_TEXT_STYLE = 55;
 
-/** Permanent stat labels in `Stat` enum order. */
-export const STAT_LABELS = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"] as const;
-
 /** Highest IV a stat can have. */
 export const MAX_IV = 31;
 

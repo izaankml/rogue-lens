@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Rogue Lens settings</title>
+    <link rel="stylesheet" href="extension-pages.css" />
+    <style>
+      body {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 24px 16px 40px;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      fieldset {
+        margin: 16px 0 0;
+        padding: 12px 14px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      legend {
+        padding: 0 6px;
+        font-weight: 600;
+      }
+      .setting {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 8px;
+        align-items: start;
+        padding: 6px 0;
+      }
+      .setting.nested {
+        margin-left: 24px;
+      }
+      .setting input[type="checkbox"] {
+        margin-top: 3px;
+      }
+      .setting .muted {
+        grid-column: 2;
+      }
+      .choice {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 6px 0;
+      }
+      .choice .muted {
+        grid-column: 1 / -1;
+        margin-top: -4px;
+      }
+      select {
+        font: inherit;
+        padding: 4px 6px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: inherit;
+      }
+      label:has(input:disabled) {
+        opacity: 0.55;
+      }
+      kbd {
+        padding: 1px 5px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--bg);
+        font: 12px ui-monospace, "SF Mono", Menlo, monospace;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Rogue Lens</h1>
+      <span class="muted" id="version"></span>
+    </header>
+    <p class="muted">Changes apply right away, including in an open game tab.</p>
+
+    <form id="settings">
+      <fieldset>
+        <legend>General</legend>
+        <label class="setting">
+          <input type="checkbox" name="enabled" />
+          <span>Turn the extension on</span>
+          <span class="muted">
+            The keyboard shortcut, <kbd id="shortcut">not set</kbd>, does the same. Change it on your
+            browser's extension shortcuts page.
+          </span>
+        </label>
+        <label class="choice">
+          <span>Language of the extension's text</span>
+          <select name="language"></select>
+          <span class="muted">Covers the game's ten fully translated languages. Others show English.</span>
+        </label>
+        <label class="choice">
+          <span>Colors</span>
+          <select name="palette"></select>
+          <span class="muted">The color-blind palette stays distinct under red-green and blue-yellow color blindness.</span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Battle</legend>
+        <label class="setting">
+          <input type="checkbox" name="enemyTooltip" />
+          <span>Show a window when hovering an enemy</span>
+        </label>
+        <label class="setting nested">
+          <input type="checkbox" name="enemyBaseStats" data-requires="enemyTooltip" />
+          <span>Base stats</span>
+        </label>
+        <label class="setting nested">
+          <input type="checkbox" name="enemyStarterProgress" data-requires="enemyTooltip" />
+          <span>Starter progress</span>
+        </label>
+        <label class="setting">
+          <input type="checkbox" name="catchUnlockTint" />
+          <span>Gray out the Poké Ball for a new nature or IV</span>
+          <span class="muted">The game grays it out only for new forms, genders, shinies and abilities.</span>
+        </label>
+        <label class="setting">
+          <input type="checkbox" name="catchUnlockList" />
+          <span>List what a catch unlocks when hovering a grayed-out Poké Ball</span>
+        </label>
+        <label class="setting">
+          <input type="checkbox" name="mintLabels" />
+          <span>Label party slots with what a mint unlocks</span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Starter select</legend>
+        <label class="setting">
+          <input type="checkbox" name="starterNatures" />
+          <span>Show unlocked natures when hovering a starter</span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Meltan route</legend>
+        <label class="setting">
+          <input type="checkbox" name="meltanRoute" />
+          <span>Highlight the biome choice that best leads to a Meltan</span>
+          <span class="muted">Classic runs only, until the Pokédex counts Meltan as fought.</span>
+        </label>
+        <label class="setting nested">
+          <input type="checkbox" name="meltanRouteNearBest" data-requires="meltanRoute" />
+          <span>Also highlight biomes within 2% of the best</span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tooltip</legend>
+        <label class="choice">
+          <span>Position</span>
+          <select name="tooltipPosition"></select>
+        </label>
+        <label class="choice">
+          <span>Size</span>
+          <select name="tooltipScale"></select>
+        </label>
+        <label class="choice">
+          <span>Delay before showing</span>
+          <select name="hoverDelayMs"></select>
+        </label>
+        <label class="choice">
+          <span>Show only while holding a key</span>
+          <select name="holdKey"></select>
+          <span class="muted">Shift is not offered because the game uses it to show stats.</span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Toolbar menu and troubleshooting</legend>
+        <label class="setting">
+          <input type="checkbox" name="showGuideLinks" />
+          <span>List guides in the toolbar menu</span>
+        </label>
+        <label class="setting">
+          <input type="checkbox" name="debugLogging" />
+          <span>Log details to the game tab's console</span>
+          <span class="muted">For bug reports. The details stay in your browser.</span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="actions">
+      <button type="button" id="reset">Reset to defaults</button>
+      <span class="muted" id="reset-note" role="status"></span>
+    </div>
+
+    <p class="disclaimer">
+      Settings are stored in this browser only, and the extension sends nothing anywhere. See the
+      <a href="https://github.com/izaankml/rogue-lens/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">privacy policy</a>.
+      Unofficial. Not affiliated with PokeRogue, Pagefault Games, Nintendo, Game Freak or The Pokémon Company.
+    </p>
+
+    <script src="options.js"></script>
+  </body>
+</html>

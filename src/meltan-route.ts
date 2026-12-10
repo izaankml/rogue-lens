@@ -49,14 +49,20 @@ const ROUTE_VALUES: Partial<Record<number, readonly number[]>> = {
 
 /**
  * Picks the offered biomes worth the most toward fighting a Meltan, choosing at the end of
- * `waveIndex`. Returns none when no offered biome still leads to a Scientist in time.
+ * `waveIndex`, along with those within the tie tolerance of the best when `includeNearBest` is set.
+ * Returns none when no offered biome still leads to a Scientist in time.
  */
-export function pickMeltanRouteBiomes(waveIndex: number, offeredBiomes: readonly number[]): number[] {
+export function pickMeltanRouteBiomes(
+  waveIndex: number,
+  offeredBiomes: readonly number[],
+  includeNearBest: boolean,
+): number[] {
   const nextPosition = Math.floor((waveIndex - 1) / WAVES_PER_BIOME) + 1;
   const valueOf = (biome: number): number => ROUTE_VALUES[biome]?.[nextPosition] ?? 0;
   const bestValue = Math.max(0, ...offeredBiomes.map(valueOf));
   if (bestValue === 0) {
     return [];
   }
-  return offeredBiomes.filter(biome => valueOf(biome) >= bestValue * (1 - TIE_TOLERANCE));
+  const threshold = includeNearBest ? bestValue * (1 - TIE_TOLERANCE) : bestValue;
+  return offeredBiomes.filter(biome => valueOf(biome) >= threshold);
 }

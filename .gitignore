@@ -1,4 +1,7 @@
 node_modules/
 dist/
+release/
+# Guide links for your own build only
+personal-links.json
 # PokeRogue save exports
 *.prsv

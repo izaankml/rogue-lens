@@ -1,4 +1,5 @@
 import type { PhaserGameView } from "./game-types.ts";
+import { reportError } from "./page-status.ts";
 
 /**
  * Assigned exactly once, by the Phaser `Game` constructor. Neither Phaser nor
@@ -24,7 +25,7 @@ export function captureGameOnCreate(onGameCreated: (game: PhaserGameView) => voi
       try {
         onGameCreated(this);
       } catch (error) {
-        console.error("[pokerogue-enemy-hover]", error);
+        reportError(error);
       }
     },
   });

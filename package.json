@@ -1,17 +1,25 @@
 {
-  "name": "pokerogue-enemy-hover",
-  "version": "1.0.5",
+  "name": "rogue-lens",
+  "version": "1.0.6",
   "private": true,
   "description": "Browser extension that shows base stats and missing unlocks when hovering an enemy in PokeRogue",
+  "license": "AGPL-3.0-only",
+  "repository": "github:izaankml/rogue-lens",
   "type": "module",
+  "packageManager": "pnpm@10.34.5",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "node scripts/build.ts",
     "watch": "node scripts/build.ts --watch",
+    "package": "node scripts/package.ts",
     "typecheck": "tsc --noEmit",
     "simulate-meltan-route": "node scripts/simulate-meltan-route.ts",
     "generate-icons": "node scripts/generate-icons.ts"
   },
   "devDependencies": {
+    "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.3",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"

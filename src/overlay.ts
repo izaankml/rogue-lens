@@ -1,5 +1,8 @@
 import type { CatchUnlocksSummary } from "./catch-unlocks.ts";
 import type { BaseStat, EnemySummary, ProgressState } from "./enemy-summary.ts";
+import type { Messages } from "./messages.ts";
+import { PALETTES, type TextColors, type TextTone, type Theme, type ToneColors } from "./palettes.ts";
+import type { ColorPalette, TooltipPosition } from "./settings.ts";
 import type { StarterSummary } from "./starter-select.ts";
 import type { WindowStyle } from "./window-style.ts";
 
@@ -9,12 +12,14 @@ import type { WindowStyle } from "./window-style.ts";
  */
 export type OverlaySummary = EnemySummary | CatchUnlocksSummary | StarterSummary;
 
-const CLASS_PREFIX = "peh";
+const CLASS_PREFIX = "rogue-lens";
 /** The game draws its 320-pixel-wide UI layout onto a canvas six times as wide. */
 const CANVAS_PIXELS_PER_UI_PIXEL = 6;
 /** Gap between the pointer and the window in UI pixels, as the game leaves beside its own tooltips. */
 const POINTER_GAP = 2;
 const VIEWPORT_MARGIN = 8;
+/** Gap between the window and the edges of the game canvas in a corner position, in UI pixels. */
+const CORNER_MARGIN = 4;
 /** Base stat value that fills a stat bar completely. */
 const STAT_BAR_MAX = 200;
 
@@ -33,42 +38,7 @@ const TEXT_KINDS = {
 } as const;
 type TextKind = keyof typeof TEXT_KINDS;
 
-type Theme = "modern" | "legacy" | "fallback";
-/**
- * `evolution` marks an unlock that only a later stage of a starter's line gains, or progress that
- * the starter has completed but a later stage has not.
- */
-type TextTone = "text" | "heading" | "good" | "evolution" | "missing";
 type GameTextFactory = (content: string, tone: TextTone, kind: TextKind) => HTMLCanvasElement;
-
-interface TextColors {
-  fill: string;
-  shadow: string;
-}
-
-/**
- * The modern colors and the legacy body text are the game's battle text styles from
- * `src/ui/text.ts`. The other legacy tones are darker than the game's, dark with a light shadow
- * like its body text, so they stay readable on the light window.
- */
-const MODERN_PALETTE: Record<TextTone, TextColors> = {
-  text: { fill: "#f8f8f8", shadow: "#6b5a73" },
-  heading: { fill: "#f8b050", shadow: "#c07800" },
-  good: { fill: "#78c850", shadow: "#306850" },
-  evolution: { fill: "#f8b050", shadow: "#c07800" },
-  missing: { fill: "#f89890", shadow: "#984038" },
-};
-const PALETTES: Record<Theme, Record<TextTone, TextColors>> = {
-  modern: MODERN_PALETTE,
-  fallback: MODERN_PALETTE,
-  legacy: {
-    text: { fill: "#404040", shadow: "#ded6b5" },
-    heading: { fill: "#a86000", shadow: "#f0d8a8" },
-    good: { fill: "#2f8030", shadow: "#c0e0b8" },
-    evolution: { fill: "#a86000", shadow: "#f0d8a8" },
-    missing: { fill: "#c04010", shadow: "#f8c8b0" },
-  },
-};
 
 const PROGRESS_TONES: Record<ProgressState, TextTone> = {
   done: "good",
@@ -77,41 +47,41 @@ const PROGRESS_TONES: Record<ProgressState, TextTone> = {
   info: "text",
 };
 
-// Laid out like the game's arena flyout, in game UI pixels (`--peh-px`): a thin window with the
+// Laid out like the game's arena flyout, in game UI pixels (`--rogue-lens-px`): a thin window with the
 // title on an extra-thin tab across its top edge, and text rows 8 UI pixels apart. The tab is
 // at least two borders tall so its frame draws at full scale.
 const STYLES = `
 .${CLASS_PREFIX}-root {
-  --peh-px: 4px;
-  --peh-border: 8;
-  --peh-tab-height: max(14, calc(var(--peh-border) * 2));
-  --peh-bar-track: rgba(255, 255, 255, 0.16);
+  --rogue-lens-px: 4px;
+  --rogue-lens-border: 8;
+  --rogue-lens-tab-height: max(14, calc(var(--rogue-lens-border) * 2));
+  --rogue-lens-bar-track: rgba(255, 255, 255, 0.16);
   position: fixed;
   z-index: 2147483647;
   display: none;
   box-sizing: content-box;
-  margin-top: calc(var(--peh-px) * var(--peh-tab-height) / 2);
-  padding: calc(var(--peh-px) * 4) calc(var(--peh-px) * 2) var(--peh-px);
+  margin-top: calc(var(--rogue-lens-px) * var(--rogue-lens-tab-height) / 2);
+  padding: calc(var(--rogue-lens-px) * 4) calc(var(--rogue-lens-px) * 2) var(--rogue-lens-px);
   border-style: solid;
   border-color: transparent;
-  border-width: calc(var(--peh-px) * 4);
-  border-image-source: var(--peh-window);
-  border-image-slice: var(--peh-border) fill;
-  border-image-width: calc(var(--peh-px) * var(--peh-border));
+  border-width: calc(var(--rogue-lens-px) * 4);
+  border-image-source: var(--rogue-lens-window);
+  border-image-slice: var(--rogue-lens-border) fill;
+  border-image-width: calc(var(--rogue-lens-px) * var(--rogue-lens-border));
   image-rendering: pixelated;
   pointer-events: none;
 }
-.${CLASS_PREFIX}-root[data-kind="enemy"] { min-width: calc(var(--peh-px) * 120); }
+.${CLASS_PREFIX}-root[data-kind="enemy"] { min-width: calc(var(--rogue-lens-px) * 120); }
 /*
  * Laid out like the game's own tooltip: its regular window with no tab, text 6 UI pixels from the
  * sides and 4 from the top, and a window 19 UI pixels tall for one line.
  */
 .${CLASS_PREFIX}-root[data-kind="unlocks"] {
   margin-top: 0;
-  padding: 0 calc(var(--peh-px) * 2) calc(var(--peh-px) * 0.5);
-  border-image-source: var(--peh-tooltip-window);
+  padding: 0 calc(var(--rogue-lens-px) * 2) calc(var(--rogue-lens-px) * 0.5);
+  border-image-source: var(--rogue-lens-tooltip-window);
 }
-.${CLASS_PREFIX}-root[data-theme="legacy"] { --peh-bar-track: rgba(0, 0, 0, 0.12); }
+.${CLASS_PREFIX}-root[data-theme="legacy"] { --rogue-lens-bar-track: rgba(0, 0, 0, 0.12); }
 .${CLASS_PREFIX}-root[data-theme="fallback"] {
   border: 2px solid #5b6478;
   border-image: none;
@@ -130,17 +100,17 @@ const STYLES = `
   align-items: center;
   justify-content: center;
   width: max-content;
-  min-width: calc(50% + var(--peh-px) * 2);
-  height: calc(var(--peh-px) * var(--peh-tab-height));
-  margin: calc(var(--peh-px) * (-8 - var(--peh-tab-height) / 2)) auto
-    calc(var(--peh-px) * (8 - var(--peh-tab-height) / 2));
-  padding: 0 calc(var(--peh-px) * 6);
+  min-width: calc(50% + var(--rogue-lens-px) * 2);
+  height: calc(var(--rogue-lens-px) * var(--rogue-lens-tab-height));
+  margin: calc(var(--rogue-lens-px) * (-8 - var(--rogue-lens-tab-height) / 2)) auto
+    calc(var(--rogue-lens-px) * (8 - var(--rogue-lens-tab-height) / 2));
+  padding: 0 calc(var(--rogue-lens-px) * 6);
   border-style: solid;
   border-color: transparent;
-  border-width: var(--peh-px);
-  border-image-source: var(--peh-tab-window);
-  border-image-slice: var(--peh-border) fill;
-  border-image-width: calc(var(--peh-px) * var(--peh-border));
+  border-width: var(--rogue-lens-px);
+  border-image-source: var(--rogue-lens-tab-window);
+  border-image-slice: var(--rogue-lens-border) fill;
+  border-image-width: calc(var(--rogue-lens-px) * var(--rogue-lens-border));
   white-space: nowrap;
 }
 .${CLASS_PREFIX}-root[data-theme="fallback"] .${CLASS_PREFIX}-tab {
@@ -154,22 +124,23 @@ const STYLES = `
 .${CLASS_PREFIX}-heading-title { grid-column: 2; }
 .${CLASS_PREFIX}-heading-note { grid-column: 3; justify-self: end; }
 .${CLASS_PREFIX}-heading-row + .${CLASS_PREFIX}-heading-row,
-.${CLASS_PREFIX}-stats + .${CLASS_PREFIX}-heading-row { margin-top: calc(var(--peh-px) * 2); }
+.${CLASS_PREFIX}-stats + .${CLASS_PREFIX}-heading-row { margin-top: calc(var(--rogue-lens-px) * 2); }
 .${CLASS_PREFIX}-stats {
   display: grid;
   grid-template-rows: repeat(3, auto);
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  column-gap: calc(var(--peh-px) * 8);
+  column-gap: calc(var(--rogue-lens-px) * 8);
 }
+/* The label column widens to the longest stat label, which some languages need. */
 .${CLASS_PREFIX}-stat {
   display: grid;
-  grid-template-columns: calc(var(--peh-px) * 12) 1fr calc(var(--peh-px) * 11);
+  grid-template-columns: max(calc(var(--rogue-lens-px) * 12), var(--rogue-lens-stat-label-width, 0px)) 1fr calc(var(--rogue-lens-px) * 11);
   align-items: center;
-  column-gap: calc(var(--peh-px) * 2);
+  column-gap: calc(var(--rogue-lens-px) * 2);
 }
 .${CLASS_PREFIX}-stat-value { justify-self: end; }
-.${CLASS_PREFIX}-bar { height: calc(var(--peh-px) * 2); background: var(--peh-bar-track); }
+.${CLASS_PREFIX}-bar { height: calc(var(--rogue-lens-px) * 2); background: var(--rogue-lens-bar-track); }
 .${CLASS_PREFIX}-bar-fill { height: 100%; }
 /*
  * Three columns spread to both edges. The last column's items align to the right edge, so each
@@ -179,20 +150,32 @@ const STYLES = `
   display: grid;
   grid-template-columns: repeat(3, auto);
   justify-content: space-between;
-  column-gap: calc(var(--peh-px) * 4);
+  column-gap: calc(var(--rogue-lens-px) * 4);
 }
 .${CLASS_PREFIX}-progress > :nth-child(3n) { justify-self: end; }
 .${CLASS_PREFIX}-centered { margin-inline: auto; }
 `;
 
+/** Which parts of the enemy window to show. */
+export interface EnemySections {
+  baseStats: boolean;
+  starterProgress: boolean;
+}
+
 export interface OverlayAppearance {
-  /** CSS pixels per game UI pixel. */
+  /** CSS pixels per game UI pixel, including the tooltip size setting. */
   uiPixelSize: number;
   /** The game's current windows, or `null` to fall back to a plain dark panel. */
   windowStyle: WindowStyle | null;
+  palette: ColorPalette;
+  messages: Messages;
+  enemySections: EnemySections;
+  position: TooltipPosition;
+  /** The game canvas's area in the viewport, which the corner positions are inside. */
+  gameArea: DOMRect;
 }
 
-/** Tooltip drawn over the game canvas next to the pointer. */
+/** Tooltip drawn over the game canvas next to the pointer, or in a corner of the canvas. */
 export class HoverOverlay {
   private element: HTMLDivElement | null = null;
   private renderedKey: string | null = null;
@@ -200,7 +183,7 @@ export class HoverOverlay {
   /** Whether the rendered window opens right of the pointer, as the game's own tooltips do. */
   private opensRightOfPointer = false;
 
-  /** Shows the summary next to the pointer, rebuilding it only when the target, theme or scale changes. */
+  /** Shows the summary, rebuilding it only when the target, theme or scale changes, or after `invalidate`. */
   show(
     targetKey: string,
     buildSummary: () => OverlaySummary,
@@ -215,18 +198,29 @@ export class HoverOverlay {
       const summary = buildSummary();
       const canvasPixelSize = appearance.uiPixelSize / CANVAS_PIXELS_PER_UI_PIXEL;
       element.dataset.kind = summary.kind;
-      element.replaceChildren(...renderSummary(summary, PALETTES[theme], canvasPixelSize));
+      element.replaceChildren(
+        ...renderSummary(summary, PALETTES[appearance.palette][theme], canvasPixelSize, appearance),
+      );
       this.opensRightOfPointer = summary.kind === "unlocks";
       this.renderedKey = renderKey;
     }
     element.style.display = "block";
-    positionNearPointer(element, clientX, clientY, appearance.uiPixelSize, this.opensRightOfPointer);
+    if (appearance.position === "pointer") {
+      positionNearPointer(element, clientX, clientY, appearance.uiPixelSize, this.opensRightOfPointer);
+    } else {
+      positionInCorner(element, appearance.position, appearance.gameArea, appearance.uiPixelSize);
+    }
   }
 
   hide(): void {
     if (this.element) {
       this.element.style.display = "none";
     }
+    this.renderedKey = null;
+  }
+
+  /** Makes the next `show` rebuild the window, after a setting that changes its content. */
+  invalidate(): void {
     this.renderedKey = null;
   }
 
@@ -241,12 +235,12 @@ export class HoverOverlay {
     element.dataset.theme = theme;
     // Whole device pixels per game pixel keep the window frame's pixels even.
     const snappedUiPixelSize = Math.max(1, Math.round(uiPixelSize * devicePixelRatio)) / devicePixelRatio;
-    element.style.setProperty("--peh-px", `${snappedUiPixelSize}px`);
+    element.style.setProperty("--rogue-lens-px", `${snappedUiPixelSize}px`);
     if (windowStyle) {
-      element.style.setProperty("--peh-window", `url("${windowStyle.windowImageUrl}")`);
-      element.style.setProperty("--peh-tab-window", `url("${windowStyle.tabImageUrl}")`);
-      element.style.setProperty("--peh-tooltip-window", `url("${windowStyle.tooltipImageUrl}")`);
-      element.style.setProperty("--peh-border", String(windowStyle.borderSize));
+      element.style.setProperty("--rogue-lens-window", `url("${windowStyle.windowImageUrl}")`);
+      element.style.setProperty("--rogue-lens-tab-window", `url("${windowStyle.tabImageUrl}")`);
+      element.style.setProperty("--rogue-lens-tooltip-window", `url("${windowStyle.tooltipImageUrl}")`);
+      element.style.setProperty("--rogue-lens-border", String(windowStyle.borderSize));
     }
     return theme;
   }
@@ -265,18 +259,20 @@ export class HoverOverlay {
 
 function renderSummary(
   summary: OverlaySummary,
-  palette: Record<TextTone, TextColors>,
+  toneColors: ToneColors,
   canvasPixelSize: number,
+  { messages, enemySections }: OverlayAppearance,
 ): HTMLElement[] {
-  const text: GameTextFactory = (content, tone, kind) => createGameText(content, palette[tone], kind, canvasPixelSize);
+  const text: GameTextFactory = (content, tone, kind) =>
+    createGameText(content, toneColors[tone], kind, canvasPixelSize);
   switch (summary.kind) {
     case "enemy":
-      return [renderTab(summary.title, text), ...renderEnemyBody(summary, text)];
+      return [renderTab(summary.title, text), ...renderEnemyBody(summary, text, messages, enemySections)];
     case "starter":
       return [renderTab(summary.title, text), ...renderStarterBody(summary, text)];
     case "unlocks":
       // Like the game's own tooltips, the list has no title.
-      return renderUnlocksBody(summary, text);
+      return renderUnlocksBody(summary, text, messages);
   }
 }
 
@@ -295,28 +291,42 @@ function renderStarterBody(summary: StarterSummary, text: GameTextFactory): HTML
  * later stage gains. The list is empty when the game grays out the owned icon for something a
  * catch cannot unlock.
  */
-function renderUnlocksBody(summary: CatchUnlocksSummary, text: GameTextFactory): HTMLElement[] {
+function renderUnlocksBody(summary: CatchUnlocksSummary, text: GameTextFactory, messages: Messages): HTMLElement[] {
   if (summary.unlocks.length === 0) {
-    return [text("Nothing new", "text", "tooltip")];
+    return [text(messages.nothingNew, "text", "tooltip")];
   }
   return summary.unlocks.map(unlock =>
     text(unlock.text, unlock.scope === "starter" ? "good" : "evolution", "tooltip"),
   );
 }
 
-function renderEnemyBody(summary: EnemySummary, text: GameTextFactory): HTMLElement[] {
-  const statsHeading = createElement("div", "heading-row");
-  statsHeading.append(
-    withClass(text("Base Stats", "heading", "heading"), "heading-title"),
-    withClass(text(`BST ${summary.baseStatTotal}`, "heading", "heading"), "heading-note"),
-  );
-  const stats = createElement("div", "stats");
-  stats.append(...summary.baseStats.map(stat => renderStat(stat, text)));
-  const nodes: HTMLElement[] = [statsHeading, stats];
+function renderEnemyBody(
+  summary: EnemySummary,
+  text: GameTextFactory,
+  messages: Messages,
+  sections: EnemySections,
+): HTMLElement[] {
+  const nodes: HTMLElement[] = [];
+  if (sections.baseStats) {
+    const statsHeading = createElement("div", "heading-row");
+    statsHeading.append(
+      withClass(text(messages.baseStats, "heading", "heading"), "heading-title"),
+      withClass(text(messages.baseStatTotal(summary.baseStatTotal), "heading", "heading"), "heading-note"),
+    );
+    const statRows = summary.baseStats.map(stat => ({
+      stat,
+      label: text(stat.label, PROGRESS_TONES[stat.ivState], "body"),
+    }));
+    const stats = createElement("div", "stats");
+    const labelWidth = Math.max(...statRows.map(({ label }) => Number.parseFloat(label.style.width) || 0));
+    stats.style.setProperty("--rogue-lens-stat-label-width", `${labelWidth}px`);
+    stats.append(...statRows.map(({ stat, label }) => renderStat(stat, label, text)));
+    nodes.push(statsHeading, stats);
+  }
 
-  if (summary.starterProgress.length > 0) {
+  if (sections.starterProgress && summary.starterProgress.length > 0) {
     const progressHeading = createElement("div", "heading-row");
-    progressHeading.append(withClass(text("Starter Progress", "heading", "heading"), "heading-title"));
+    progressHeading.append(withClass(text(messages.starterProgress, "heading", "heading"), "heading-title"));
     const progress = createElement("div", "progress");
     progress.append(...summary.starterProgress.map(item => text(item.text, PROGRESS_TONES[item.state], "body")));
     nodes.push(progressHeading, progress);
@@ -324,7 +334,7 @@ function renderEnemyBody(summary: EnemySummary, text: GameTextFactory): HTMLElem
   return nodes;
 }
 
-function renderStat(stat: BaseStat, text: GameTextFactory): HTMLElement {
+function renderStat(stat: BaseStat, label: HTMLElement, text: GameTextFactory): HTMLElement {
   const cell = createElement("div", "stat");
   const bar = createElement("div", "bar");
   const fill = createElement("div", "bar-fill");
@@ -333,7 +343,7 @@ function renderStat(stat: BaseStat, text: GameTextFactory): HTMLElement {
   fill.style.background = `hsl(${Math.min(Math.floor((stat.value * 180) / 255), 180)}, 85%, 50%)`;
   bar.append(fill);
   cell.append(
-    text(stat.label, PROGRESS_TONES[stat.ivState], "body"),
+    label,
     bar,
     withClass(text(String(stat.value), "text", "body"), "stat-value"),
   );
@@ -406,6 +416,24 @@ function positionNearPointer(
   }
   element.style.left = `${Math.max(left, VIEWPORT_MARGIN)}px`;
   element.style.top = `${Math.max(windowTop - tabRise, VIEWPORT_MARGIN)}px`;
+}
+
+/** Places the window, its tab included, inside one corner of the game canvas. */
+function positionInCorner(
+  element: HTMLElement,
+  corner: Exclude<TooltipPosition, "pointer">,
+  gameArea: DOMRect,
+  uiPixelSize: number,
+): void {
+  const margin = CORNER_MARGIN * uiPixelSize;
+  const { width, height } = element.getBoundingClientRect();
+  const tabRise = Number.parseFloat(getComputedStyle(element).marginTop) || 0;
+  const left = corner === "topLeft" || corner === "bottomLeft" ? gameArea.left + margin : gameArea.right - margin - width;
+  // The element's top is the top of its margin, which the tab rises into.
+  const top =
+    corner === "topLeft" || corner === "topRight" ? gameArea.top + margin : gameArea.bottom - margin - height - tabRise;
+  element.style.left = `${Math.max(left, VIEWPORT_MARGIN)}px`;
+  element.style.top = `${Math.max(top, VIEWPORT_MARGIN)}px`;
 }
 
 function withClass<T extends HTMLElement>(element: T, classSuffix: string): T {

@@ -10,9 +10,13 @@ import {
 import { type SummaryContext, summarizeEnemy } from "./enemy-summary.ts";
 import type { BattleSceneView, EnemyPokemonView, PhaserGameView, SpriteView, UiHandlerView } from "./game-types.ts";
 import { type GameRectangle, isInside } from "./geometry.ts";
+import { detectGameLanguage, getMessages, type Messages, resolveMessageLanguage } from "./messages.ts";
 import { labelPartySlotsForMint } from "./mint-labels.ts";
 import { HoverOverlay, type OverlaySummary } from "./overlay.ts";
-import { findEnemyWithGrayOwnedIconAt, tintOwnedIconsForNewUnlocks } from "./owned-icon.ts";
+import { clearOwnedIconTints, findEnemyWithGrayOwnedIconAt, tintOwnedIconsForNewUnlocks } from "./owned-icon.ts";
+import { getSettings, onSettingsChange } from "./page-settings.ts";
+import { debugLog, reportError, reportLanguage } from "./page-status.ts";
+import { describeChangedSettings, type HoldKey, type Settings } from "./settings.ts";
 import { findHoveredStarter, summarizeStarter } from "./starter-select.ts";
 import { findStarterSpecies } from "./starter-species.ts";
 import { readWindowStyle } from "./window-style.ts";
@@ -35,6 +39,8 @@ interface CanvasPoint {
   gameY: number;
   /** CSS pixels per game UI pixel at the canvas's current size. */
   uiPixelSize: number;
+  /** The canvas's area in the viewport. */
+  gameArea: DOMRect;
 }
 
 /** An enemy, an enemy's grayed-out owned icon, or a starter under the pointer. */
@@ -47,22 +53,41 @@ interface HoverTarget {
 
 /**
  * Every frame, tints owned icons for new unlocks, labels the party screen while a mint's target is
- * chosen, and shows the overlay for the enemy or starter under the pointer.
+ * chosen, and shows the overlay for the enemy or starter under the pointer, as the settings allow.
  */
 export function watchGame(game: PhaserGameView): void {
   const overlay = new HoverOverlay();
   const hitTester = new EnemyHitTester();
+  const gameLanguage = detectGameLanguage();
   let pointer: PointerPosition | null = null;
-  let hasLoggedError = false;
+  let heldKeys: Record<Exclude<HoldKey, "none">, boolean> = { Control: false, Alt: false };
+  /** The target under the pointer and when the pointer reached it, for the hover delay. */
+  let hoverStart: { key: string; time: number } | null = null;
 
+  const selectMessages = (settings: Settings): Messages =>
+    getMessages(settings.language === "en" ? "en" : resolveMessageLanguage(gameLanguage));
+  const applySettings = (settings: Settings): void => {
+    overlay.invalidate();
+    reportLanguage(selectMessages(settings).language);
+    debugLog("Settings:", describeChangedSettings(settings), "| game language:", gameLanguage);
+  };
+  applySettings(getSettings());
+  onSettingsChange(applySettings);
+
+  const updateHeldKeys = (event: KeyboardEvent | PointerEvent): void => {
+    heldKeys = { Control: event.ctrlKey, Alt: event.altKey };
+  };
   window.addEventListener(
     "pointermove",
     event => {
       // Touch input has no hover state.
       pointer = event.pointerType === "touch" ? null : { clientX: event.clientX, clientY: event.clientY };
+      updateHeldKeys(event);
     },
     { capture: true, passive: true },
   );
+  window.addEventListener("keydown", updateHeldKeys, { capture: true, passive: true });
+  window.addEventListener("keyup", updateHeldKeys, { capture: true, passive: true });
   window.addEventListener("mouseout", event => {
     if (!event.relatedTarget) {
       pointer = null;
@@ -70,42 +95,66 @@ export function watchGame(game: PhaserGameView): void {
   });
   window.addEventListener("blur", () => {
     pointer = null;
+    heldKeys = { Control: false, Alt: false };
   });
 
-  const updateFrame = (): void => {
+  /** Whether the pointer has stayed on the target for the hover delay. */
+  const hasHoveredLongEnough = (targetKey: string, now: number, delayMs: number): boolean => {
+    if (hoverStart?.key !== targetKey) {
+      hoverStart = { key: targetKey, time: now };
+    }
+    return now - hoverStart.time >= delayMs;
+  };
+
+  const updateFrame = (now: number): void => {
     try {
+      const settings = getSettings();
+      const messages = selectMessages(settings);
       const battleScene = game.scene.getScene(BATTLE_SCENE_KEY) as BattleSceneView | null;
       if (battleScene) {
         highlightMeltanRouteBiomes(battleScene);
       }
-      const battle = battleScene && getActiveBattle(battleScene);
+      const battle = battleScene && getActiveBattle(battleScene, messages);
       if (battle) {
-        tintOwnedIconsForNewUnlocks(battle.battleScene, battle.summaryContext);
-        labelPartySlotsForMint(battle.battleScene, battle.summaryContext.gameData);
+        if (settings.enabled && settings.catchUnlockTint) {
+          tintOwnedIconsForNewUnlocks(battle.battleScene, battle.summaryContext);
+        } else {
+          clearOwnedIconTints(battle.battleScene);
+        }
+        if (settings.enabled && settings.mintLabels) {
+          labelPartySlotsForMint(battle.battleScene, battle.summaryContext.gameData, settings.palette, messages);
+        }
       }
-      const canvasPoint = pointer && toCanvasPoint(game, pointer);
-      const target = canvasPoint && battleScene && findHoverTarget(battleScene, battle, canvasPoint, hitTester);
-      if (pointer && battleScene && target) {
+      const showsTooltips = settings.enabled && (settings.holdKey === "none" || heldKeys[settings.holdKey]);
+      const canvasPoint = showsTooltips && pointer ? toCanvasPoint(game, pointer) : null;
+      const target =
+        canvasPoint && battleScene && findHoverTarget(battleScene, battle, canvasPoint, hitTester, settings, messages);
+      if (!target) {
+        hoverStart = null;
+      }
+      if (pointer && canvasPoint && battleScene && target && hasHoveredLongEnough(target.key, now, settings.hoverDelayMs)) {
         overlay.show(target.key, target.buildSummary, pointer.clientX, pointer.clientY, {
-          uiPixelSize: target.uiPixelSize,
+          uiPixelSize: target.uiPixelSize * settings.tooltipScale,
           windowStyle: readWindowStyle(battleScene),
+          palette: settings.palette,
+          messages,
+          enemySections: { baseStats: settings.enemyBaseStats, starterProgress: settings.enemyStarterProgress },
+          position: settings.tooltipPosition,
+          gameArea: canvasPoint.gameArea,
         });
       } else {
         overlay.hide();
       }
     } catch (error) {
       overlay.hide();
-      if (!hasLoggedError) {
-        hasLoggedError = true;
-        console.error("[pokerogue-enemy-hover]", error);
-      }
+      reportError(error);
     }
     requestAnimationFrame(updateFrame);
   };
   requestAnimationFrame(updateFrame);
 }
 
-function getActiveBattle(battleScene: BattleSceneView): ActiveBattle | null {
+function getActiveBattle(battleScene: BattleSceneView, messages: Messages): ActiveBattle | null {
   const { gameData } = battleScene;
   if (!battleScene.currentBattle || !gameData) {
     return null;
@@ -117,6 +166,7 @@ function getActiveBattle(battleScene: BattleSceneView): ActiveBattle | null {
       hasIvScanner:
         battleScene.modifiers?.some(modifier => modifier.constructor.name === IV_SCANNER_MODIFIER_NAME) ?? false,
       findStarterSpecies: speciesId => findStarterSpecies(battleScene, speciesId),
+      messages,
     },
   };
 }
@@ -135,7 +185,7 @@ function toCanvasPoint(game: PhaserGameView, pointer: PointerPosition): CanvasPo
   if (gameX < 0 || gameY < 0 || gameX >= canvas.width || gameY >= canvas.height) {
     return null;
   }
-  return { gameX, gameY, uiPixelSize: canvasRect.width / UI_CANVAS_WIDTH };
+  return { gameX, gameY, uiPixelSize: canvasRect.width / UI_CANVAS_WIDTH, gameArea: canvasRect };
 }
 
 function findHoverTarget(
@@ -143,13 +193,15 @@ function findHoverTarget(
   battle: ActiveBattle | null,
   { gameX, gameY, uiPixelSize }: CanvasPoint,
   hitTester: EnemyHitTester,
+  settings: Settings,
+  messages: Messages,
 ): HoverTarget | null {
   // The game's own tooltips, such as an item's, take precedence over the overlay.
   if (battleScene.ui?.getTooltip().visible) {
     return null;
   }
   if (battle && isBattleUiShown(battleScene)) {
-    const iconEnemy = findEnemyWithGrayOwnedIconAt(battleScene, gameX, gameY);
+    const iconEnemy = settings.catchUnlockList ? findEnemyWithGrayOwnedIconAt(battleScene, gameX, gameY) : undefined;
     if (iconEnemy) {
       return {
         key: `unlocks:${iconEnemy.id}`,
@@ -157,7 +209,7 @@ function findHoverTarget(
         uiPixelSize,
       };
     }
-    const enemy = hitTester.find(battleScene, gameX, gameY);
+    const enemy = settings.enemyTooltip ? hitTester.find(battleScene, gameX, gameY) : null;
     return (
       enemy && {
         key: `enemy:${enemy.id}`,
@@ -166,11 +218,11 @@ function findHoverTarget(
       }
     );
   }
-  const starter = findHoveredStarter(battleScene, gameX, gameY);
+  const starter = settings.starterNatures ? findHoveredStarter(battleScene, gameX, gameY) : null;
   return (
     starter && {
       key: `starter:${starter.species.speciesId}`,
-      buildSummary: () => summarizeStarter(starter),
+      buildSummary: () => summarizeStarter(starter, messages),
       uiPixelSize,
     }
   );

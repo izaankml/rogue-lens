@@ -1,38 +1,60 @@
 {
   "manifest_version": 3,
-  "name": "PokeRogue Enemy Hover",
-  "description": "Hover an enemy Pokémon to see its base stats and what catching it would unlock for you, or a starter to see its unlocked natures.",
+  "name": "Rogue Lens",
+  "description": "Unofficial PokeRogue helper. Hover an enemy for its base stats and what catching it unlocks, or a starter for its natures.",
+  "homepage_url": "https://github.com/izaankml/rogue-lens",
+  "minimum_chrome_version": "121",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
+  "permissions": ["storage"],
   "action": {
-    "default_title": "PokeRogue guides",
+    "default_title": "Rogue Lens",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"
     }
   },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "commands": {
+    "toggle-extension": {
+      "suggested_key": {
+        "default": "Alt+Shift+H"
+      },
+      "description": "Turn the extension on or off"
+    }
+  },
   "content_scripts": [
     {
-      "matches": [
-        "https://pokerogue.net/*",
-        "https://www.pokerogue.net/*",
-        "https://beta.pokerogue.net/*",
-        "http://localhost:8000/*"
-      ],
+      "matches": ["https://pokerogue.net/*", "https://www.pokerogue.net/*", "https://beta.pokerogue.net/*"],
       "js": ["content.js"],
       "run_at": "document_start",
       "world": "MAIN"
+    },
+    {
+      "matches": ["https://pokerogue.net/*", "https://www.pokerogue.net/*", "https://beta.pokerogue.net/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
     }
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "pokerogue-enemy-hover@local",
-      "strict_min_version": "128.0"
+      "id": "rogue-lens@izaankml",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }

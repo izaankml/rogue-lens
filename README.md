@@ -1,11 +1,17 @@
-# PokeRogue Enemy Hover
+# Rogue Lens
 
-A browser extension for [pokerogue.net](https://pokerogue.net). Hovering an enemy Pokémon's sprite in battle shows:
+An unofficial browser extension for [pokerogue.net](https://pokerogue.net). It is not affiliated with PokeRogue, Pagefault Games, Nintendo, Game Freak or The Pokémon Company.
+
+The extension reads your save data from the running game and shows it where you need it. It sends nothing anywhere and stores nothing but its own settings: see [PRIVACY.md](PRIVACY.md).
+
+## What it shows
+
+Hovering an enemy Pokémon's sprite in battle shows:
 
 - its species' own base stats and base stat total, without items such as vitamins or Shuckle Juice, challenges such as Flip Stat, or the halving in Spliced Endless; a fusion averages both species
 - its starter's progress: passive, egg moves, cost reduction, natures, shiny variants, and candy against the price of a same-species egg
 
-The game saves IVs and natures for each species of a line separately. Catching a Pokémon saves its nature to its own species and every earlier stage, but its IVs only to the starter; evolving one of your Pokémon saves both to the species it evolves into. Each stat name and the Natures count are colored by how far through the line that progress is complete:
+The game saves IVs and natures for each species of a line separately. Catching a Pokémon saves its nature to its own species and every earlier stage, but its IVs only to the starter; evolving one of your Pokémon saves both to the species it evolves into. Each stat name and the Natures count are colored by how far through the line that progress is complete. The color-blind palette in the settings uses blue, yellow and pink in place of green, orange and red.
 
 - **Green**: the starter and every later stage of its line have a perfect 31 IV in the stat, or every nature.
 - **Orange**: the starter has it, but at least one later stage does not.
@@ -35,41 +41,118 @@ In a classic run, until the Pokédex counts Meltan as fought, the biome choice t
 
 The ranking comes from a simulation of the game's rules: random trainer waves, the Mysterious Challengers encounter, Scientist parties and evolution, with the best biome taken at every later fork. `src/meltan-route.ts` holds the resulting value of each biome at each ten-wave stage of a run, which `pnpm simulate-meltan-route` prints from `scripts/simulate-meltan-route.ts`. In practice it steers you along Plains → Grassy Field → Tall Grass → Cave → Laboratory for waves 51 to 60, and through Badlands → Desert → Ancient Ruins when the Cave does not offer the Laboratory. It works from any biome, including one a Mystery Encounter teleported you to.
 
-Biomes within 2% of the best are colored as well. When no offered biome still reaches a Scientist before Meltan evolves, none is colored.
+Biomes within 2% of the best are colored as well, unless the settings turn that off. When no offered biome still reaches a Scientist before Meltan evolves, none is colored.
 
 On the starter select screen, hovering a caught starter shows how many of the 25 natures it has unlocked, colored green, orange or red in the same way. The tooltip stays hidden while a menu, filter dropdown or message covers the grid.
 
-Clicking the extension's toolbar button opens a menu of guides, each in a new tab: the Missing Fought Unlocks and Meltan Fought Unlock pages, the Endless Run Plan, and two community Endless guides. Chrome hides new extensions in its puzzle-piece menu; pin this one there to keep the button in the toolbar. The links live in `static/popup.html`.
+The tooltip uses the game's current window type and UI theme (modern or legacy). It stays hidden while one of the game's own tooltips is shown, such as an item's. The Poké Ball tint, the mint labels and the biome choice colors are the only things the extension changes in the game, and it never writes to your save.
 
-The tooltip uses the game's current window type and UI theme (modern or legacy). It stays hidden while one of the game's own tooltips is shown, such as an item's. The extension reads your save data from the running game; the Poké Ball tint, the mint labels and the biome choice colors are the only things it changes.
+The extension's own text follows the game's language in English, German, Spanish, French, Italian, Brazilian Portuguese, Japanese, Korean and both forms of Chinese, using the game's own terms where it has them. Other languages show English.
+
+## Toolbar menu and settings
+
+Clicking the extension's toolbar button opens a menu with:
+
+- whether the extension is working in the current tab, and the game version it found
+- a switch that turns the extension on or off, which the keyboard shortcut <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> also does; the toolbar button reads "off" while it is off
+- **Settings**, and **Copy diagnostics** for bug reports
+- links to community guides
+
+Chrome hides new extensions in its puzzle-piece menu; pin this one there to keep the button in the toolbar.
+
+The settings page can:
+
+- turn each feature on or off: the enemy window and each of its two sections, the extra Poké Ball tint, the unlock list, the mint labels, the starter select natures and the Meltan route, with or without biomes within 2% of the best
+- switch to the color-blind palette, or keep the extension's text in English
+- place the tooltip next to the pointer or in a corner of the game, set its size, add a delay before it shows, or show it only while you hold Ctrl or Alt
+- hide the guide links, log details to the console for a bug report, and reset everything
+
+Settings take effect at once in an open game tab. They are kept in the browser's local extension storage, which the browser does not sync.
 
 ## Install
 
+Until the store listings are approved, install a release by hand:
+
+1. Download `rogue-lens-<version>.zip` from the [releases page](https://github.com/izaankml/rogue-lens/releases) and unzip it.
+2. **Chrome 121+, Edge, Brave:** open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and select the unzipped folder.
+3. **Firefox 140+:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json` in the unzipped folder. Temporary add-ons are removed when Firefox restarts.
+
+Reload the game tab afterwards. The toolbar menu then says the extension is working, and the DevTools console shows `[rogue-lens] v<version> attached to the game`.
+
+## Development
+
+Building needs Node 24 or later and pnpm.
+
 ```sh
 pnpm install
+pnpm typecheck
 pnpm build
 ```
 
-**Chrome, Edge, Brave:** open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and select the `dist/` folder.
+`pnpm build` writes your own build to `dist/`, which you load unpacked as above. `pnpm watch` rebuilds on change and also runs the extension on a copy of the game served at `http://localhost:8000`; reload the extension and the game tab to pick up a new build. The version comes from `package.json`, which the build writes into the manifest and the console line, so the extensions page and the console both show which build is loaded.
 
-**Firefox 128+:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `dist/manifest.json`. Temporary add-ons are removed when Firefox restarts.
+### Personal guide links
 
-Reload the game tab afterwards. The DevTools console shows `[pokerogue-enemy-hover] v<version> attached to the game` when the extension has found the game. The version comes from `package.json`, which the build also writes into `dist/manifest.json`, so the extensions page and the console both show which build is loaded.
+To list your own guides in the toolbar menu without publishing them, put them in `personal-links.json` at the repository root. The file is ignored by git, read by `pnpm build` and `pnpm watch`, and left out of releases. Links with the same `section` are listed together, before the public guides, and each `url` must start with `https://`:
 
-For development, `pnpm watch` rebuilds on change; reload the extension and the game tab to pick up a new build.
+```json
+[
+  {
+    "section": "Endless",
+    "title": "My run plan",
+    "description": "Team and roadmap",
+    "url": "https://example.com/my-plan"
+  }
+]
+```
+
+The public guides live in `src/extension/guide-links.ts`.
+
+### Releasing
+
+Bump the version in `package.json`, commit, then run:
+
+```sh
+pnpm package
+```
+
+It writes to `release/`:
+
+- `rogue-lens-<version>.zip`, the extension to upload to the Chrome Web Store, Firefox Add-ons and Edge Add-ons, and to attach to a GitHub release
+- `rogue-lens-<version>-source.zip`, the committed source, which Firefox Add-ons asks for because the code is bundled
+
+A release build leaves out personal links and the local development server. The zip is the same byte for byte each time it is built from the same source, so anyone can rebuild a release and compare checksums; the script prints both. It refuses to run with uncommitted changes, since the source zip would not match the build; `pnpm package --allow-dirty` packages them anyway. [STORE.md](STORE.md) has the text and answers for each store's listing.
 
 The icon is pixel art drawn by `scripts/generate-icons.ts`. To change it, edit the drawing there and run `pnpm generate-icons`, which rewrites the PNGs in `static/icons/`.
+
+### Privacy rules for changes
+
+The extension's privacy promise holds only while every change keeps it:
+
+- No network requests except reading the game's own files from the game's own server, as the biome names are read.
+- No analytics, error reporting services, remote configuration or remote code.
+- Settings stay in `storage.local`, never `storage.sync`.
+- No new permissions or host permissions without a reason a user would agree with, recorded in [PRIVACY.md](PRIVACY.md) and [STORE.md](STORE.md).
+- Nothing from the save goes into diagnostics, logs a user is asked to share, or the page attributes the extension writes.
 
 ## How it works
 
 The game does not expose itself on `window`, so the content script runs in the page's own JavaScript context before any page script (`world: "MAIN"`, `run_at: "document_start"`). It installs a setter on `Object.prototype` for `domContainer`, a property that only the Phaser `Game` constructor assigns. The first assignment hands over the game instance, and the setter removes itself. From there the extension reads the `battle` scene each frame, hit-tests the pointer against the enemy sprites or the starter select grid cells, and draws the tooltip as a DOM element over the canvas. The tooltip's frame is the texture of the game's own tooltip window, whose key carries a `_legacy` suffix in the legacy theme.
 
+Extension APIs are not available in the page's context, so a second content script, the bridge, runs in the extension's isolated world on the same pages. It reads the settings from storage, writes them as JSON to a `data-rogue-lens-settings` attribute on the page's root element, and dispatches a `rogue-lens-settings` event, which the page script listens for. The page script reports its state, the game version, its text language and its last error the same way, in `data-rogue-lens-*` attributes that the bridge reads when the toolbar menu asks. The page can see and change these attributes, so the bridge only ever shows what it reads there as text. `src/page-protocol.ts` lists them.
+
 The reward screen stays open beneath the party screen while you choose a reward's target, with its cursor still on the chosen reward. When that reward is a mint, the extension writes the labels into each party slot's description text, the one the game fills with "Able" or "Not able" for a TM. The game builds new slots each time the party screen opens, so the labels never outlast it.
 
 A menu option carries only its label, in the player's language, so the extension reads the biome name files the game loads (`locales/<language>/biomes.json`) to tell which biome each label names. It wraps the option menu's `show` method, and when the biome choice opens the menu, sets the highlight color on the route's options just before the game draws them.
 
+The game keeps the player's language in `localStorage` under `prLang` and reloads the page when it changes, so the page script reads it once. `src/messages.ts` holds the extension's text in each language.
+
 ## When a game update breaks it
 
-The extension depends on property and method names inside the game. Every one it uses is declared in `src/game-types.ts`, and mirrored game enums live in `src/constants.ts`. If the tooltip stops appearing, the console shows one `[pokerogue-enemy-hover]` error; compare the named member against the current game source. The game itself keeps running either way.
+The extension depends on property and method names inside the game. Every one it uses is declared in `src/game-types.ts`, and mirrored game enums live in `src/constants.ts`. If the tooltip stops appearing, the toolbar menu shows the last error, and the console shows one `[rogue-lens]` error for each distinct failure; compare the named member against the current game source. The game itself keeps running either way. If the toolbar menu keeps saying it is waiting for the game while the game is open, the hook on `domContainer` no longer fires.
 
 The Meltan route has no error to show when it goes stale. When an update changes biome links, trainer chances, the Scientist's species pool, trainer levels or Meltan's evolution, update the matching rules in `scripts/simulate-meltan-route.ts`, run `pnpm simulate-meltan-route`, and paste its output over `ROUTE_VALUES`.
+
+## License
+
+[GNU Affero General Public License v3.0 only](LICENSE), the same license as PokeRogue.

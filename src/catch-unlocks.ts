@@ -1,6 +1,7 @@
 import { AbilityAttr, DexAttr, MAX_IV, SHARED_DEX_ATTR_MASK } from "./constants.ts";
 import { hasNatureUnlocked, type SummaryContext, UNCAUGHT_DEX_ENTRY } from "./enemy-summary.ts";
 import type { DexEntryView, EnemyPokemonView, SpeciesView } from "./game-types.ts";
+import type { Messages } from "./messages.ts";
 
 /** Who gains an unlock: a starter, or only the caught species as a later stage of its line. */
 export type UnlockScope = "starter" | "evolution";
@@ -37,12 +38,12 @@ export function hasNewCatchUnlocks(enemy: EnemyPokemonView, context: SummaryCont
  * prevolution, abilities go to the starter, and IVs go to the nearest starter in the line.
  */
 export function listCatchUnlocks(enemy: EnemyPokemonView, context: SummaryContext): CatchUnlock[] {
-  const { gameData } = context;
+  const { gameData, messages } = context;
   const { species } = enemy;
   const rootSpeciesId = species.getRootSpeciesId();
   const rootDexEntry = gameData.dexData[rootSpeciesId];
   if (!rootDexEntry?.caughtAttr) {
-    return [{ text: "New Starter", scope: "starter" }];
+    return [{ text: messages.newStarter, scope: "starter" }];
   }
   const speciesDexEntry = gameData.dexData[species.speciesId] ?? UNCAUGHT_DEX_ENTRY;
   // Only starters have starter data. A starter such as Pikachu can itself evolve from another one.
@@ -59,9 +60,9 @@ export function listCatchUnlocks(enemy: EnemyPokemonView, context: SummaryContex
   const rootMissingAttr = getMissingDexAttr(dexAttr, context.findStarterSpecies(rootSpeciesId), rootDexEntry);
   const speciesMissingAttr = getMissingDexAttr(dexAttr, species, speciesDexEntry);
   const dexAttrGroups: [text: string, attr: bigint][] = [
-    [describeShininess(dexAttr), dexAttr & SHININESS_DEX_ATTR_MASK],
-    ["Gender", dexAttr & GENDER_DEX_ATTR_MASK],
-    ["Form", dexAttr & FORM_DEX_ATTR_MASK],
+    [describeShininess(dexAttr, messages), dexAttr & SHININESS_DEX_ATTR_MASK],
+    [messages.gender, dexAttr & GENDER_DEX_ATTR_MASK],
+    [messages.form, dexAttr & FORM_DEX_ATTR_MASK],
   ];
   for (const [text, attr] of dexAttrGroups) {
     addUnlock(text, (rootMissingAttr & attr) !== 0n, (speciesMissingAttr & attr) !== 0n);
@@ -72,19 +73,19 @@ export function listCatchUnlocks(enemy: EnemyPokemonView, context: SummaryContex
     enemy.abilityIndex !== 1 || species.ability2 ? 1 << enemy.abilityIndex : AbilityAttr.ABILITY_HIDDEN;
   const rootStarterEntry = gameData.starterData[rootSpeciesId];
   addUnlock(
-    abilityAttr === AbilityAttr.ABILITY_HIDDEN ? "Hidden Ability" : "Ability",
+    abilityAttr === AbilityAttr.ABILITY_HIDDEN ? messages.hiddenAbility : messages.ability,
     !!rootStarterEntry && !(rootStarterEntry.abilityAttr & abilityAttr),
     false,
   );
 
   addUnlock(
-    "Nature",
+    messages.nature,
     !hasNatureUnlocked(rootDexEntry, enemy.nature),
     !hasNatureUnlocked(speciesDexEntry, enemy.nature),
   );
 
   addUnlock(
-    "IV",
+    messages.iv,
     hasImprovedIv(enemy, gameData.dexData[species.getRootSpeciesId(true)], context.hasIvScanner),
     false,
   );
@@ -105,14 +106,14 @@ function getMissingDexAttr(dexAttr: bigint, species: SpeciesView | undefined, de
  * Names the shiny tier, as the shiny icon beside the enemy's name shows it, worded as the game's
  * tooltip on that icon with the tier names from `getShinyDescriptor`.
  */
-function describeShininess(dexAttr: bigint): string {
+function describeShininess(dexAttr: bigint, messages: Messages): string {
   if (!(dexAttr & DexAttr.SHINY)) {
-    return "Not Shiny";
+    return messages.notShiny;
   }
   if (dexAttr & DexAttr.VARIANT_3) {
-    return "Shiny (Epic)";
+    return messages.epicShiny;
   }
-  return dexAttr & DexAttr.VARIANT_2 ? "Shiny (Rare)" : "Shiny";
+  return dexAttr & DexAttr.VARIANT_2 ? messages.rareShiny : messages.shiny;
 }
 
 /** Whether an IV beats the starter's: any perfect IV, and smaller gains while the IV Scanner reveals IVs. */

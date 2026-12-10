@@ -15,23 +15,31 @@ import type {
   PlayerPokemonView,
   UiView,
 } from "./game-types.ts";
+import type { Messages } from "./messages.ts";
+import { PALETTES, type TextColors } from "./palettes.ts";
+import type { ColorPalette } from "./settings.ts";
 
-interface SlotLabel {
+interface SlotLabel extends TextColors {
   text: string;
-  fill: string;
-  shadow: string;
 }
 
+type SlotLabelKind = "newForStarter" | "newForEvolution" | "owned" | "noEffect";
+type SlotLabels = Record<SlotLabelKind, SlotLabel>;
+
 /**
- * Colors are the game's text styles from `src/ui/text.ts`: `SUMMARY_GREEN` for a nature new to a
- * starter, `PERFECT_IV` for one new only to a later stage, and the label's own `MESSAGE` otherwise.
+ * The party screen draws in the modern colors in either theme. In the standard palette these are
+ * the game's text styles from `src/ui/text.ts`: `SUMMARY_GREEN` for a nature new to a starter,
+ * `PERFECT_IV` for one new only to a later stage, and the label's own `MESSAGE` otherwise.
  */
-const SLOT_LABELS = {
-  newForStarter: { text: "New Nature", fill: "#78c850", shadow: "#306850" },
-  newForEvolution: { text: "New Nature", fill: "#f8b050", shadow: "#c07800" },
-  owned: { text: "Owned", fill: "#f8f8f8", shadow: "#6b5a73" },
-  noEffect: { text: "No effect", fill: "#f8f8f8", shadow: "#6b5a73" },
-} as const satisfies Record<string, SlotLabel>;
+function getSlotLabels(palette: ColorPalette, messages: Messages): SlotLabels {
+  const { good, evolution, text } = PALETTES[palette].modern;
+  return {
+    newForStarter: { text: messages.newNature, ...good },
+    newForEvolution: { text: messages.newNature, ...evolution },
+    owned: { text: messages.owned, ...text },
+    noEffect: { text: messages.noEffect, ...text },
+  };
+}
 
 /** Slots already labeled. The game builds new slots each time the party screen opens. */
 const labeledSlots = new WeakSet<PartySlotView>();
@@ -40,7 +48,12 @@ const labeledSlots = new WeakSet<PartySlotView>();
  * While the party screen is open to choose a mint's target, labels each slot with what the mint
  * would unlock, in place of the HP bar, as the game labels slots for a TM.
  */
-export function labelPartySlotsForMint(battleScene: BattleSceneView, gameData: GameDataView): void {
+export function labelPartySlotsForMint(
+  battleScene: BattleSceneView,
+  gameData: GameDataView,
+  palette: ColorPalette,
+  messages: Messages,
+): void {
   const { ui } = battleScene;
   const handler = ui?.getHandler();
   if (!ui || handler?.constructor.name !== PARTY_UI_HANDLER_NAME) {
@@ -54,14 +67,15 @@ export function labelPartySlotsForMint(battleScene: BattleSceneView, gameData: G
   if (nature === undefined) {
     return;
   }
+  const slotLabels = getSlotLabels(palette, messages);
   for (const slot of partySlots) {
     if (labeledSlots.has(slot)) {
       continue;
     }
     labeledSlots.add(slot);
-    const label = getSlotLabel(slot.getPokemon(), nature, gameData);
-    if (label) {
-      showSlotLabel(slot, label);
+    const labelKind = getSlotLabelKind(slot.getPokemon(), nature, gameData);
+    if (labelKind) {
+      showSlotLabel(slot, slotLabels[labelKind]);
     }
   }
 }
@@ -87,10 +101,10 @@ function findChosenMintNature(ui: UiView): number | undefined {
  * nature for the Pokémon's species and every earlier stage of its line, starters among them.
  * Returns `null` when the game would unlock nothing, leaving the slot as the game drew it.
  */
-function getSlotLabel(pokemon: PlayerPokemonView, nature: number, gameData: GameDataView): SlotLabel | null {
+function getSlotLabelKind(pokemon: PlayerPokemonView, nature: number, gameData: GameDataView): SlotLabelKind | null {
   // The game does not let a mint be used on a Pokémon that already has its nature.
   if (pokemon.getNature() === nature) {
-    return SLOT_LABELS.noEffect;
+    return "noEffect";
   }
   const { species } = pokemon;
   if (!gameData.dexData[species.getRootSpeciesId()]?.caughtAttr) {
@@ -103,9 +117,9 @@ function getSlotLabel(pokemon: PlayerPokemonView, nature: number, gameData: Game
   });
   // Only starters have starter data.
   if (speciesIdsGainingNature.some(speciesId => gameData.starterData[speciesId])) {
-    return SLOT_LABELS.newForStarter;
+    return "newForStarter";
   }
-  return speciesIdsGainingNature.length > 0 ? SLOT_LABELS.newForEvolution : SLOT_LABELS.owned;
+  return speciesIdsGainingNature.length > 0 ? "newForEvolution" : "owned";
 }
 
 /** Shows the label in place of the HP bar, as `PartySlot.setup` does for a TM. */

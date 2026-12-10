@@ -4,6 +4,8 @@
 
 export interface PhaserGameView {
   canvas: HTMLCanvasElement | null;
+  /** The game's configuration, whose `gameVersion` is the version from the game's `package.json`. */
+  config?: { gameVersion?: string };
   scene: {
     getScene(key: string): unknown;
   };
@@ -203,6 +205,7 @@ export interface OwnedIconView {
   visible: boolean;
   tintTopLeft: number;
   setTint(color: number): unknown;
+  clearTint(): unknown;
   getBounds(): { contains(x: number, y: number): boolean };
 }
 

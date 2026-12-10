@@ -1,12 +1,14 @@
 import { hasNewCatchUnlocks } from "./catch-unlocks.ts";
 import { OWNED_ICON_NEW_UNLOCK_TINT } from "./constants.ts";
 import type { SummaryContext } from "./enemy-summary.ts";
-import type { BattleSceneView, EnemyPokemonView } from "./game-types.ts";
+import type { BattleSceneView, EnemyPokemonView, OwnedIconView } from "./game-types.ts";
 
 /** How often each enemy is checked again, since a catch elsewhere can change what is new. */
 const RECHECK_INTERVAL_MS = 1000;
 
 const lastCheckTimes = new WeakMap<EnemyPokemonView, number>();
+/** Icons the extension tinted, as opposed to the game, so turning the tint off clears only these. */
+const iconsTintedByExtension = new WeakSet<OwnedIconView>();
 
 /**
  * Tints the owned icon of each enemy whose catch would unlock something, extending the game's
@@ -26,6 +28,19 @@ export function tintOwnedIconsForNewUnlocks(battleScene: BattleSceneView, contex
     lastCheckTimes.set(enemy, now);
     if (hasNewCatchUnlocks(enemy, context)) {
       ownedIcon.setTint(OWNED_ICON_NEW_UNLOCK_TINT);
+      iconsTintedByExtension.add(ownedIcon);
+    }
+  }
+}
+
+/** Removes the extension's tints from the enemies on the field, leaving the game's own. */
+export function clearOwnedIconTints(battleScene: BattleSceneView): void {
+  for (const enemy of battleScene.getEnemyField(true)) {
+    const ownedIcon = enemy.battleInfo?.ownedIcon;
+    if (ownedIcon && iconsTintedByExtension.has(ownedIcon)) {
+      ownedIcon.clearTint();
+      iconsTintedByExtension.delete(ownedIcon);
+      lastCheckTimes.delete(enemy);
     }
   }
 }

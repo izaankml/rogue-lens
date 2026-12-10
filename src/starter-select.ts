@@ -8,6 +8,7 @@ import type {
   StarterSelectUiHandlerView,
 } from "./game-types.ts";
 import { isInside } from "./geometry.ts";
+import type { Messages } from "./messages.ts";
 
 export interface HoveredStarter {
   species: SpeciesView;
@@ -52,10 +53,10 @@ export function findHoveredStarter(battleScene: BattleSceneView, gameX: number, 
   return gameData && dexEntry?.caughtAttr ? { species, dexEntry, gameData } : null;
 }
 
-export function summarizeStarter({ species, dexEntry, gameData }: HoveredStarter): StarterSummary {
+export function summarizeStarter({ species, dexEntry, gameData }: HoveredStarter, messages: Messages): StarterSummary {
   return {
     kind: "starter",
     title: species.name,
-    natures: getNatureProgress(getLineDexEntries(gameData, dexEntry, species)),
+    natures: getNatureProgress(getLineDexEntries(gameData, dexEntry, species), messages),
   };
 }

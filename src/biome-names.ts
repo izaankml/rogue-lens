@@ -1,4 +1,5 @@
 import { BiomeId } from "./constants.ts";
+import { reportError } from "./page-status.ts";
 
 /** The game's biome name file for one language, such as `/locales/en/biomes.json`. */
 const BIOME_NAMES_FILE_PATH = /\/locales\/[^/]+\/biomes\.json$/;
@@ -18,7 +19,7 @@ export function watchBiomeNames(): void {
         continue;
       }
       readFileUrls.add(fileUrl);
-      readBiomeNames(fileUrl).catch(error => console.error("[pokerogue-enemy-hover]", error));
+      readBiomeNames(fileUrl).catch(reportError);
     }
   }).observe({ type: "resource", buffered: true });
 }
