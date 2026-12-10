@@ -1,6 +1,6 @@
 # Store listings
 
-Text and answers for publishing to the Chrome Web Store, Firefox Add-ons and Edge Add-ons. Upload `release/rogue-lens-<version>.zip` from `pnpm package` to each store. See the README's Releasing section.
+Text and answers for publishing to the Chrome Web Store, Firefox Add-ons and Edge Add-ons. Upload `release/rogue-lens-<version>-chrome.zip` from `pnpm package` to the Chrome Web Store and Edge Add-ons, and `release/rogue-lens-<version>-firefox.zip` to Firefox Add-ons. See the README's Releasing section.
 
 ## Listing text
 
@@ -68,7 +68,7 @@ The Chrome Web Store also asks for a 440×280 promotional tile. The 128 px icon 
 
 - **Source code:** Firefox Add-ons asks for the source of bundled code. Upload `release/rogue-lens-<version>-source.zip`, with these build instructions:
 
-  > Requires Node 24 or later and pnpm 10. Run `pnpm install --frozen-lockfile`, then `pnpm package --allow-dirty`. The built extension is in `release/extension/`, and `release/rogue-lens-<version>.zip` is the uploaded package. The source zip is a `git archive` of the tagged commit.
+  > Requires Node 24 or later and pnpm 10. Run `pnpm install --frozen-lockfile`, then `pnpm package --allow-dirty`. The built extension is in `release/firefox/`, and `release/rogue-lens-<version>-firefox.zip` is the uploaded package. The source zip is a `git archive` of the tagged commit.
 
 - **License:** GNU Affero General Public License v3.0. If the form does not list it, choose a custom license and paste the text of `LICENSE`.
 - **Platforms:** Desktop only. The tooltips need a pointer that can hover, so do not mark it compatible with Firefox for Android.
@@ -77,7 +77,7 @@ The Chrome Web Store also asks for a 440×280 promotional tile. The 128 px icon 
 
 ## Edge Add-ons
 
-Upload the same zip. The privacy answers match the Chrome Web Store's: no personal data collected, privacy policy at the URL above.
+Upload the same zip as for the Chrome Web Store, `release/rogue-lens-<version>-chrome.zip`. The privacy answers match the Chrome Web Store's: no personal data collected, privacy policy at the URL above.
 
 ## Notes for reviewers
 

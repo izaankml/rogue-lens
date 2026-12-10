@@ -12,6 +12,7 @@ import {
   STATUS_DATASET_KEYS,
   STATUS_REQUEST,
 } from "../page-protocol.ts";
+import { startCatchLineBridge } from "../catch-line/bridge-side.ts";
 import type { Settings } from "../settings.ts";
 import { extensionApi } from "./browser-api.ts";
 import { loadSettings, onStoredSettingsChange } from "./settings-storage.ts";
@@ -34,6 +35,10 @@ function readPageStatus(): PageStatus {
 
 loadSettings().then(publishSettings, (error: unknown) => console.error(LOG_PREFIX, error));
 onStoredSettingsChange(publishSettings);
+// Releases leave out blocks with this label.
+personalBuild: {
+  startCatchLineBridge();
+}
 
 extensionApi.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
   if (typeof message === "object" && message !== null && "type" in message && message.type === STATUS_REQUEST) {

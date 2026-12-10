@@ -73,7 +73,7 @@ Settings take effect at once in an open game tab. They are kept in the browser's
 
 Until the store listings are approved, install a release by hand:
 
-1. Download `rogue-lens-<version>.zip` from the [releases page](https://github.com/izaankml/rogue-lens/releases) and unzip it.
+1. From the [releases page](https://github.com/izaankml/rogue-lens/releases), download `rogue-lens-<version>-chrome.zip` for Chrome, Edge or Brave, or `rogue-lens-<version>-firefox.zip` for Firefox, and unzip it.
 2. **Chrome 121+, Edge, Brave:** open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and select the unzipped folder.
 3. **Firefox 140+:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json` in the unzipped folder. Temporary add-ons are removed when Firefox restarts.
 
@@ -89,7 +89,7 @@ pnpm typecheck
 pnpm build
 ```
 
-`pnpm build` writes your own build to `dist/`, which you load unpacked as above. `pnpm watch` rebuilds on change and also runs the extension on a copy of the game served at `http://localhost:8000`; reload the extension and the game tab to pick up a new build. The version comes from `package.json`, which the build writes into the manifest and the console line, so the extensions page and the console both show which build is loaded.
+`pnpm build` writes your own build to `dist/` for Chrome, Edge and Brave and to `dist-firefox/` for Firefox, which you load unpacked as above. The two differ only in their manifests: `static/manifest.json` holds the keys of both browsers, and the build keeps those each browser reads, since each warns about the keys only the other reads. Chrome runs `background.service_worker`, and Firefox runs `background.scripts` in its place. `pnpm watch` rebuilds on change and also runs the extension on a copy of the game served at `http://localhost:8000`; reload the extension and the game tab to pick up a new build. The version comes from `package.json`, which the build writes into the manifest and the console line, so the extensions page and the console both show which build is loaded.
 
 ### Personal guide links
 
@@ -108,7 +108,34 @@ To list your own guides in the toolbar menu without publishing them, put them in
 
 The public guides live in `src/extension/guide-links.ts`.
 
+### Catch line follower
+
+Your own build also follows a catch line found by the battle search in [pokerogue-endless-tools](https://github.com/izaankml/pokerogue-endless-tools). Releases leave it out: it needs that project's search, and it hands data from your save to the page script through a page attribute, which the privacy rules below forbid in a release.
+
+In a wild double battle, the toolbar menu lists the steps to start a search: the save slot to export from Manage Data, then a command for each enemy, with a Copy button, to paste into a terminal:
+
+```sh
+cd ~/projects/pokerogue-endless-tools && pnpm battle-search --catch 2 --save ~/Downloads --wave 5240
+```
+
+It searches from the newest session export in the downloads folder and stops if that export is from another wave. In the Set battle style it adds `--pre-switch none`. The menu also names the game version the PokeRogue checkout must be on. Both folders are set on the settings page under **Catch line**; they stay in the extension's own pages and are never written to the game's page.
+
+Load the `battle-search.line.json` the search writes on the settings page, under **Catch line**. Then refresh the game and choose Continue. On the line's wave, a panel at the top of the game shows:
+
+- before turn 1, the answer to each switch prompt and who to send in
+- on each turn, every command, with the move's name in the game's language, a Terastallization as "Tera +", and the target by name
+- after a faint, who to send in
+- after the last turn, to throw a Master Ball at the Pokémon to catch
+
+The game's own menus outline what to choose: Fight, Pokémon or the Terastallize button in the command menu, the move, the target, the party slot, Yes or No at the switch prompts, and Ball once the line is done.
+
+The battle's rolls are fixed by the save, so as each turn's commands are first asked for, the follower compares the HP and boss shields of the Pokémon on the field with those the search recorded. A difference means a command went in differently from the line, and the panel says which Pokémon differs and to refresh and start over. The panel also notes when the line was found on another game version than the one running. The settings page places the panel at the top left, center or right of the game, and its size follows the tooltip size setting.
+
+The code lives in `src/catch-line/`, and each call into it sits in a block labeled `personalBuild:`, which `pnpm package` drops. `pnpm package` also fails if any of the follower's code is left in the release.
+
 ### Releasing
+
+The version follows [semantic versioning](https://semver.org): the patch number for fixes, the minor number for new features, and the major number for a change that removes a feature or setting or makes one work differently enough that users must adapt. Between two pushes, the version rises once, by the largest change among them. Browsers accept only dot-separated numbers in an extension's version, so a version has no pre-release suffix such as `-beta.1`.
 
 Bump the version in `package.json`, commit, then run:
 
@@ -118,10 +145,11 @@ pnpm package
 
 It writes to `release/`:
 
-- `rogue-lens-<version>.zip`, the extension to upload to the Chrome Web Store, Firefox Add-ons and Edge Add-ons, and to attach to a GitHub release
+- `rogue-lens-<version>-chrome.zip`, the extension to upload to the Chrome Web Store and Edge Add-ons
+- `rogue-lens-<version>-firefox.zip`, the extension to upload to Firefox Add-ons
 - `rogue-lens-<version>-source.zip`, the committed source, which Firefox Add-ons asks for because the code is bundled
 
-A release build leaves out personal links and the local development server. The zip is the same byte for byte each time it is built from the same source, so anyone can rebuild a release and compare checksums; the script prints both. It refuses to run with uncommitted changes, since the source zip would not match the build; `pnpm package --allow-dirty` packages them anyway. [STORE.md](STORE.md) has the text and answers for each store's listing.
+Attach all three to a GitHub release. A release build leaves out personal links, the catch line follower and the local development server. Each zip is the same byte for byte each time it is built from the same source, so anyone can rebuild a release and compare checksums; the script prints each zip's checksum. It refuses to run with uncommitted changes, since the source zip would not match the build; `pnpm package --allow-dirty` packages them anyway. [STORE.md](STORE.md) has the text and answers for each store's listing.
 
 The icon is pixel art drawn by `scripts/generate-icons.ts`. To change it, edit the drawing there and run `pnpm generate-icons`, which rewrites the PNGs in `static/icons/`.
 

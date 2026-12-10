@@ -1,14 +1,15 @@
-// Builds a release for the browser stores into `release/`: the extension zip to upload, and a
-// source zip of the committed tree, which Firefox Add-ons asks for because the code is bundled.
-// Releases leave out personal links and the local development server. `--allow-dirty` packages
-// uncommitted changes, whose source the source zip then does not match. Outside a git checkout,
-// such as an unpacked source zip, only the extension zip is built.
+// Builds a release for the browser stores into `release/`: an extension zip for Chrome, Edge and
+// Brave, one for Firefox, and a source zip of the committed tree, which Firefox Add-ons asks for
+// because the code is bundled.
+// Releases leave out personal links, the catch line follower and the local development server.
+// `--allow-dirty` packages uncommitted changes, whose source the source zip then does not match.
+// Outside a git checkout, such as an unpacked source zip, only the extension zip is built.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { mkdir, readFile, rm } from "node:fs/promises";
-import { buildExtension, projectPath, readVersion } from "./build-extension.ts";
+import { buildExtension, checkNoPersonalCode, projectPath, readVersion, TARGET_BROWSERS } from "./build-extension.ts";
 import { writeZip } from "./zip.ts";
 
 const runGit = (...gitArguments: string[]): string =>
@@ -34,27 +35,30 @@ if (uncommittedChanges && !allowDirty) {
 
 const version = await readVersion();
 const releaseDirectory = projectPath("release");
-const buildDirectory = `${releaseDirectory}/extension`;
-const extensionZip = `${releaseDirectory}/rogue-lens-${version}.zip`;
 const sourceZip = `${releaseDirectory}/rogue-lens-${version}-source.zip`;
 
 await mkdir(releaseDirectory, { recursive: true });
-await rm(extensionZip, { force: true });
 await rm(sourceZip, { force: true });
-await buildExtension({
-  outputDirectory: buildDirectory,
-  includePersonalLinks: false,
-  includeDevelopmentMatches: false,
-  watch: false,
-});
-
-const releaseManifest = await readFile(`${buildDirectory}/manifest.json`, "utf8");
-if (releaseManifest.includes("localhost")) {
-  throw new Error("The release manifest must not match a local server");
+const builtZips: string[] = [];
+for (const browser of TARGET_BROWSERS) {
+  const buildDirectory = `${releaseDirectory}/${browser}`;
+  const extensionZip = `${releaseDirectory}/rogue-lens-${version}-${browser}.zip`;
+  await rm(extensionZip, { force: true });
+  await buildExtension({
+    outputDirectory: buildDirectory,
+    browser,
+    personalBuild: false,
+    includeDevelopmentMatches: false,
+    watch: false,
+  });
+  const releaseManifest = await readFile(`${buildDirectory}/manifest.json`, "utf8");
+  if (releaseManifest.includes("localhost")) {
+    throw new Error("The release manifest must not match a local server");
+  }
+  await checkNoPersonalCode(buildDirectory);
+  await writeZip(buildDirectory, extensionZip);
+  builtZips.push(extensionZip);
 }
-
-await writeZip(buildDirectory, extensionZip);
-const builtZips = [extensionZip];
 if (inGitCheckout) {
   runGit("archive", "--format=zip", `--prefix=rogue-lens-${version}/`, "-o", sourceZip, "HEAD");
   builtZips.push(sourceZip);

@@ -1,6 +1,7 @@
 // The settings page. Each form control is named after the setting it edits, and each list's
 // options come from `SETTING_CHOICES`, so the page offers exactly the values the settings accept.
 
+import { addCatchLineSection } from "../catch-line/options-section.ts";
 import { DEFAULT_SETTINGS, SETTING_CHOICES, SETTING_KEYS, type Settings } from "../settings.ts";
 import { extensionApi, TOGGLE_COMMAND } from "./browser-api.ts";
 import { loadSettings, onStoredSettingsChange, saveSettings, updateSettings } from "./settings-storage.ts";
@@ -113,6 +114,14 @@ async function initializeOptions(): Promise<void> {
   });
   // Keeps the page current when the popup or the keyboard shortcut changes a setting.
   onStoredSettingsChange(settings => showSettings(controls, settings));
+
+  // Releases leave out blocks with this label.
+  personalBuild: {
+    const actions = document.querySelector<HTMLElement>(".actions");
+    if (actions) {
+      void addCatchLineSection(actions);
+    }
+  }
 
   const resetNote = document.getElementById("reset-note");
   document.getElementById("reset")?.addEventListener("click", () => {

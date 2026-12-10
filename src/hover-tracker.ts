@@ -1,4 +1,5 @@
 import { highlightMeltanRouteBiomes } from "./biome-select.ts";
+import { updateCatchLine } from "./catch-line/follow.ts";
 import { summarizeCatchUnlocks } from "./catch-unlocks.ts";
 import {
   BATTLE_UI_HANDLER_NAMES,
@@ -148,6 +149,10 @@ export function watchGame(game: PhaserGameView): void {
     } catch (error) {
       overlay.hide();
       reportError(error);
+    }
+    // Releases leave out blocks with this label.
+    personalBuild: {
+      updateCatchLine(game, game.scene.getScene(BATTLE_SCENE_KEY), getSettings());
     }
     requestAnimationFrame(updateFrame);
   };

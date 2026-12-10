@@ -12,14 +12,14 @@ import type { WindowStyle } from "./window-style.ts";
  */
 export type OverlaySummary = EnemySummary | CatchUnlocksSummary | StarterSummary;
 
-const CLASS_PREFIX = "rogue-lens";
+export const CLASS_PREFIX = "rogue-lens";
 /** The game draws its 320-pixel-wide UI layout onto a canvas six times as wide. */
-const CANVAS_PIXELS_PER_UI_PIXEL = 6;
+export const CANVAS_PIXELS_PER_UI_PIXEL = 6;
 /** Gap between the pointer and the window in UI pixels, as the game leaves beside its own tooltips. */
 const POINTER_GAP = 2;
-const VIEWPORT_MARGIN = 8;
+export const VIEWPORT_MARGIN = 8;
 /** Gap between the window and the edges of the game canvas in a corner position, in UI pixels. */
-const CORNER_MARGIN = 4;
+export const CORNER_MARGIN = 4;
 /** Base stat value that fills a stat bar completely. */
 const STAT_BAR_MAX = 200;
 
@@ -36,9 +36,9 @@ const TEXT_KINDS = {
   body: { fontSize: 48, lineHeight: 48, shadowOffset: 3.5 },
   tooltip: { fontSize: 64, lineHeight: 63, shadowOffset: 3 },
 } as const;
-type TextKind = keyof typeof TEXT_KINDS;
+export type TextKind = keyof typeof TEXT_KINDS;
 
-type GameTextFactory = (content: string, tone: TextTone, kind: TextKind) => HTMLCanvasElement;
+export type GameTextFactory = (content: string, tone: TextTone, kind: TextKind) => HTMLCanvasElement;
 
 const PROGRESS_TONES: Record<ProgressState, TextTone> = {
   done: "good",
@@ -162,11 +162,7 @@ export interface EnemySections {
   starterProgress: boolean;
 }
 
-export interface OverlayAppearance {
-  /** CSS pixels per game UI pixel, including the tooltip size setting. */
-  uiPixelSize: number;
-  /** The game's current windows, or `null` to fall back to a plain dark panel. */
-  windowStyle: WindowStyle | null;
+export interface OverlayAppearance extends WindowAppearance {
   palette: ColorPalette;
   messages: Messages;
   enemySections: EnemySections;
@@ -175,56 +171,34 @@ export interface OverlayAppearance {
   gameArea: DOMRect;
 }
 
-/** Tooltip drawn over the game canvas next to the pointer, or in a corner of the canvas. */
-export class HoverOverlay {
-  private element: HTMLDivElement | null = null;
-  private renderedKey: string | null = null;
-  private appearanceKey = "";
-  /** Whether the rendered window opens right of the pointer, as the game's own tooltips do. */
-  private opensRightOfPointer = false;
+/** How a window is framed: the game's current window textures at the game's scale. */
+export interface WindowAppearance {
+  /** CSS pixels per game UI pixel, including any size setting. */
+  uiPixelSize: number;
+  /** The game's current windows, or `null` to fall back to a plain dark panel. */
+  windowStyle: WindowStyle | null;
+}
 
-  /** Shows the summary, rebuilding it only when the target, theme or scale changes, or after `invalidate`. */
-  show(
-    targetKey: string,
-    buildSummary: () => OverlaySummary,
-    clientX: number,
-    clientY: number,
-    appearance: OverlayAppearance,
-  ): void {
-    const element = this.getElement();
-    const theme = this.applyAppearance(element, appearance);
-    const renderKey = `${targetKey}|${theme}|${appearance.uiPixelSize}`;
-    if (renderKey !== this.renderedKey) {
-      const summary = buildSummary();
-      const canvasPixelSize = appearance.uiPixelSize / CANVAS_PIXELS_PER_UI_PIXEL;
-      element.dataset.kind = summary.kind;
-      element.replaceChildren(
-        ...renderSummary(summary, PALETTES[appearance.palette][theme], canvasPixelSize, appearance),
-      );
-      this.opensRightOfPointer = summary.kind === "unlocks";
-      this.renderedKey = renderKey;
-    }
-    element.style.display = "block";
-    if (appearance.position === "pointer") {
-      positionNearPointer(element, clientX, clientY, appearance.uiPixelSize, this.opensRightOfPointer);
-    } else {
-      positionInCorner(element, appearance.position, appearance.gameArea, appearance.uiPixelSize);
-    }
-  }
+let stylesAdded = false;
+
+/** A window drawn over the game canvas in the game's own window style. */
+export class GameWindow {
+  private element: HTMLDivElement | null = null;
+  private appearanceKey = "";
 
   hide(): void {
     if (this.element) {
       this.element.style.display = "none";
     }
-    this.renderedKey = null;
   }
 
-  /** Makes the next `show` rebuild the window, after a setting that changes its content. */
-  invalidate(): void {
-    this.renderedKey = null;
+  /** The window's element, framed for the appearance, and the theme its text follows. */
+  protected prepare(appearance: WindowAppearance): { element: HTMLDivElement; theme: Theme } {
+    const element = this.getElement();
+    return { element, theme: this.applyAppearance(element, appearance) };
   }
 
-  private applyAppearance(element: HTMLDivElement, { uiPixelSize, windowStyle }: OverlayAppearance): Theme {
+  private applyAppearance(element: HTMLDivElement, { uiPixelSize, windowStyle }: WindowAppearance): Theme {
     const theme: Theme = windowStyle ? (windowStyle.isLegacy ? "legacy" : "modern") : "fallback";
     const devicePixelRatio = window.devicePixelRatio || 1;
     const appearanceKey = `${windowStyle?.textureKey ?? "fallback"}|${uiPixelSize}|${devicePixelRatio}`;
@@ -247,13 +221,61 @@ export class HoverOverlay {
 
   private getElement(): HTMLDivElement {
     if (!this.element) {
-      const style = document.createElement("style");
-      style.textContent = STYLES;
-      document.head.append(style);
+      if (!stylesAdded) {
+        const style = document.createElement("style");
+        style.textContent = STYLES;
+        document.head.append(style);
+        stylesAdded = true;
+      }
       this.element = createElement("div", "root");
       document.body.append(this.element);
     }
     return this.element;
+  }
+}
+
+/** Tooltip drawn over the game canvas next to the pointer, or in a corner of the canvas. */
+export class HoverOverlay extends GameWindow {
+  private renderedKey: string | null = null;
+  /** Whether the rendered window opens right of the pointer, as the game's own tooltips do. */
+  private opensRightOfPointer = false;
+
+  /** Shows the summary, rebuilding it only when the target, theme or scale changes, or after `invalidate`. */
+  show(
+    targetKey: string,
+    buildSummary: () => OverlaySummary,
+    clientX: number,
+    clientY: number,
+    appearance: OverlayAppearance,
+  ): void {
+    const { element, theme } = this.prepare(appearance);
+    const renderKey = `${targetKey}|${theme}|${appearance.uiPixelSize}`;
+    if (renderKey !== this.renderedKey) {
+      const summary = buildSummary();
+      const canvasPixelSize = appearance.uiPixelSize / CANVAS_PIXELS_PER_UI_PIXEL;
+      element.dataset.kind = summary.kind;
+      element.replaceChildren(
+        ...renderSummary(summary, PALETTES[appearance.palette][theme], canvasPixelSize, appearance),
+      );
+      this.opensRightOfPointer = summary.kind === "unlocks";
+      this.renderedKey = renderKey;
+    }
+    element.style.display = "block";
+    if (appearance.position === "pointer") {
+      positionNearPointer(element, clientX, clientY, appearance.uiPixelSize, this.opensRightOfPointer);
+    } else {
+      positionInCorner(element, appearance.position, appearance.gameArea, appearance.uiPixelSize);
+    }
+  }
+
+  hide(): void {
+    super.hide();
+    this.renderedKey = null;
+  }
+
+  /** Makes the next `show` rebuild the window, after a setting that changes its content. */
+  invalidate(): void {
+    this.renderedKey = null;
   }
 }
 
@@ -276,7 +298,7 @@ function renderSummary(
   }
 }
 
-function renderTab(title: string, text: GameTextFactory): HTMLElement {
+export function renderTab(title: string, text: GameTextFactory): HTMLElement {
   const tab = createElement("div", "tab");
   tab.append(text(title, "text", "title"));
   return tab;
@@ -355,7 +377,12 @@ function renderStat(stat: BaseStat, label: HTMLElement, text: GameTextFactory): 
  * with the game's drop shadow. The canvas is then scaled by the same factor as the game's canvas,
  * so the browser renders it the same way as the game's text.
  */
-function createGameText(text: string, colors: TextColors, kind: TextKind, canvasPixelSize: number): HTMLCanvasElement {
+export function createGameText(
+  text: string,
+  colors: TextColors,
+  kind: TextKind,
+  canvasPixelSize: number,
+): HTMLCanvasElement {
   const { fontSize, lineHeight, shadowOffset } = TEXT_KINDS[kind];
   const canvas = document.createElement("canvas");
   canvas.setAttribute("role", "img");
@@ -436,12 +463,12 @@ function positionInCorner(
   element.style.top = `${Math.max(top, VIEWPORT_MARGIN)}px`;
 }
 
-function withClass<T extends HTMLElement>(element: T, classSuffix: string): T {
+export function withClass<T extends HTMLElement>(element: T, classSuffix: string): T {
   element.classList.add(`${CLASS_PREFIX}-${classSuffix}`);
   return element;
 }
 
-function createElement<TagName extends keyof HTMLElementTagNameMap>(
+export function createElement<TagName extends keyof HTMLElementTagNameMap>(
   tagName: TagName,
   classSuffix: string,
 ): HTMLElementTagNameMap[TagName] {

@@ -178,9 +178,45 @@ export const SELECT_BIOME_PHASE_NAME = "SelectBiomePhase";
 
 /** `PartyUiMode` values from `src/enums/party-ui-mode.ts`. */
 export const PartyUiMode = {
+  /** Choosing who to switch in as a turn's command. */
+  SWITCH: 0,
+  /** Choosing who to send in after one of yours faints. */
+  FAINT_SWITCH: 1,
+  /** Choosing who to send in at the switch prompts as a battle starts. */
+  POST_BATTLE_SWITCH: 2,
   /** Choosing which party member an item is used on. */
   MODIFIER: 4,
 } as const;
+
+/** `BattleType.WILD` from `src/enums/battle-type.ts`. */
+export const WILD_BATTLE_TYPE = 0;
+
+/** `BattleStyle.SET` from `src/enums/battle-style.ts`, in which the game skips the switch prompts as a battle starts. */
+export const SET_BATTLE_STYLE = 1;
+
+/** The `localStorage` key of the game's settings, whose `general.battleStyle` holds the battle style. */
+export const GAME_SETTINGS_STORAGE_KEY = "settings";
+
+/** `BattlerIndex.ENEMY` from `src/enums/battler-index.ts`: the left enemy. `ENEMY_2`, the right one, follows it. */
+export const FIRST_ENEMY_BATTLER_INDEX = 2;
+
+/** `Command` values from `src/enums/command.ts`, which give the order of the command menu's texts. */
+export const BattleCommand = {
+  FIGHT: 0,
+  BALL: 1,
+  POKEMON: 2,
+} as const;
+
+/** Name of the command menu's Terastallize button. */
+export const TERA_BUTTON_NAME = "terastallize-button";
+
+/** `phaseName` values the catch line follower acts on. */
+export const COMMAND_PHASE_NAME = "CommandPhase";
+export const CHECK_SWITCH_PHASE_NAME = "CheckSwitchPhase";
+
+export const COMMAND_UI_HANDLER_NAME = "CommandUiHandler";
+export const FIGHT_UI_HANDLER_NAME = "FightUiHandler";
+export const TARGET_SELECT_UI_HANDLER_NAME = "TargetSelectUiHandler";
 
 /**
  * Area of a starter select grid cell relative to its starter container, in UI pixels. Cells are

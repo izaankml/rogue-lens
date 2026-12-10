@@ -1,5 +1,6 @@
 // The toolbar popup: the active tab's status, the on/off switch, diagnostics and the guide links.
 
+import { addCatchLineSection } from "../catch-line/popup-section.ts";
 import { type PageStatus, STATUS_REQUEST } from "../page-protocol.ts";
 import { describeChangedSettings, type Settings } from "../settings.ts";
 import { extensionApi } from "./browser-api.ts";
@@ -155,6 +156,10 @@ async function initializePopup(): Promise<void> {
   getElement("copy-diagnostics").addEventListener("click", () => {
     void copyDiagnostics();
   });
+  // Releases leave out blocks with this label.
+  personalBuild: {
+    void addCatchLineSection(getElement("guides"));
+  }
   // The page script reports an error as it happens, so the status is read again while the popup is open.
   window.setInterval(async () => {
     pageStatus = await readActiveTabStatus();

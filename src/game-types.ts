@@ -59,6 +59,8 @@ export interface PartyUiHandlerView {
   partyUiMode?: number;
   /** One slot per party member, built anew each time the screen opens. */
   partySlots?: readonly PartySlotView[];
+  /** The field slot a switch is for, or -1 when the screen is not open for a switch. */
+  fieldIndex?: number;
 }
 
 /** One party member's slot on the party screen. */
@@ -69,6 +71,8 @@ export interface PartySlotView {
   slotHpBar: GameObjectView;
   slotHpOverlay: GameObjectView;
   slotHpText: GameObjectView;
+  /** The slot's background, which covers the whole slot. Private in the game's types. */
+  slotBg?: BoundedObjectView;
   getPokemon(): PlayerPokemonView;
 }
 
@@ -223,4 +227,86 @@ export interface SpriteView {
 
 export interface TransformMatrixView {
   applyInverse(x: number, y: number): { x: number; y: number };
+}
+
+// Read by the catch line follower, which only personal builds include.
+
+/** A display object whose area on the canvas the follower outlines. */
+export interface BoundedObjectView {
+  visible: boolean;
+  name?: string;
+  /** The area it covers, in game canvas pixels. */
+  getBounds(): { x: number; y: number; width: number; height: number };
+}
+
+export interface ContainerView extends BoundedObjectView {
+  /** The children, in the order they were added. */
+  list: readonly BoundedObjectView[];
+}
+
+/** The battle scene with the members the catch line follower reads. */
+export interface LineBattleSceneView extends BattleSceneView {
+  currentBattle?: LineBattleView | null;
+  phaseManager?: { getCurrentPhase(): LinePhaseView | null };
+  /** The save slot of the running session, counted from 0. */
+  sessionSlotId?: number;
+  getPlayerField(): LinePokemonView[];
+  getPlayerParty(): LinePokemonView[];
+  getEnemyParty(): LinePokemonView[];
+}
+
+export interface LineBattleView {
+  waveIndex: number;
+  /** 1 as the battle starts, and one more at the end of each turn. */
+  turn: number;
+  /** A `BattleType` value. */
+  battleType: number;
+  double: boolean;
+}
+
+export interface LinePhaseView {
+  phaseName: string;
+  /** The field slot of a `CheckSwitchPhase` or `SwitchPhase`. Protected in the game's types. */
+  fieldIndex?: number;
+}
+
+export interface LinePokemonView {
+  species: { speciesId: number };
+  hp: number;
+  /** Boss shields left, on an enemy boss. */
+  bossSegmentIndex?: number;
+  isBoss(): boolean;
+  isShiny(): boolean;
+  /** With `onField`, whether it is on the field and not fainted. */
+  isActive(onField?: boolean): boolean;
+  /** Its nickname, or its name as the game shows it. */
+  getNameToRender(): string;
+  getMoveset(): readonly { moveId: number; getName(): string }[];
+  getSprite(): BoundedObjectView | undefined;
+}
+
+/** The command menu's handler. These members are protected or private in the game's types. */
+export interface CommandUiHandlerView {
+  fieldIndex?: number;
+  /** The Terastallize button, then Fight, Ball, Pokémon and Run. */
+  commandsContainer?: ContainerView;
+}
+
+/** The move menu's handler. These members are protected or private in the game's types. */
+export interface FightUiHandlerView {
+  fieldIndex?: number;
+  /** One text per move slot, in moveset order. */
+  movesContainer?: ContainerView;
+}
+
+/** The target menu's handler. Private in the game's types. */
+export interface TargetSelectUiHandlerView {
+  fieldIndex?: number;
+}
+
+/** The yes/no prompt's handler. These members are protected in the game's types. */
+export interface ConfirmUiHandlerView {
+  optionSelectContainer?: ContainerView;
+  /** One text holding every option's label, a line each. */
+  optionSelectText?: BoundedObjectView;
 }
