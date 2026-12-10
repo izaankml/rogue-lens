@@ -71,8 +71,8 @@ export interface PartySlotView {
   slotHpBar: GameObjectView;
   slotHpOverlay: GameObjectView;
   slotHpText: GameObjectView;
-  /** The slot's background, which covers the whole slot. Private in the game's types. */
-  slotBg?: BoundedObjectView;
+  /** The Pokémon's name, which the catch line follower colors. */
+  slotName?: ColorableTextView;
   getPokemon(): PlayerPokemonView;
 }
 
@@ -240,8 +240,28 @@ export interface BoundedObjectView {
 }
 
 export interface ContainerView extends BoundedObjectView {
-  /** The children, in the order they were added. */
+  /** The children, in the order they were added. Texts among them are also `ColorableTextView`s. */
   list: readonly BoundedObjectView[];
+}
+
+/** A text whose colors the follower changes in place. */
+export interface ColorableTextView {
+  visible: boolean;
+  /** Unset once the game destroys the text. */
+  scene?: unknown;
+  style: { color: string; shadowColor: string };
+  setColor(color: string): unknown;
+  setShadowColor(color: string): unknown;
+}
+
+/** A text colored by BBCode tags, as the game's option menus draw their options. */
+export interface BbCodeTextView {
+  visible: boolean;
+  /** Unset once the game destroys the text. */
+  scene?: unknown;
+  /** The text with its tags. */
+  text: string;
+  setText(text: string): unknown;
 }
 
 /** The battle scene with the members the catch line follower reads. */
@@ -282,7 +302,8 @@ export interface LinePokemonView {
   /** Its nickname, or its name as the game shows it. */
   getNameToRender(): string;
   getMoveset(): readonly { moveId: number; getName(): string }[];
-  getSprite(): BoundedObjectView | undefined;
+  /** The bar with its name and HP. Protected in the game's types. */
+  battleInfo?: { nameText?: ColorableTextView };
 }
 
 /** The command menu's handler. These members are protected or private in the game's types. */
@@ -308,5 +329,5 @@ export interface TargetSelectUiHandlerView {
 export interface ConfirmUiHandlerView {
   optionSelectContainer?: ContainerView;
   /** One text holding every option's label, a line each. */
-  optionSelectText?: BoundedObjectView;
+  optionSelectText?: BbCodeTextView;
 }

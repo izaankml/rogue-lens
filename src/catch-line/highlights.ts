@@ -33,7 +33,7 @@ const highlightStyles = (): string => `
 /** Space between an outlined object and its outline, in UI pixels. */
 const OUTLINE_GAP = 1;
 
-/** Outlines what to choose in the game's own menus, such as the move a line uses next. */
+/** Outlines what to choose where the game shows no text to color, such as the Terastallize button. */
 export class HighlightLayer {
   private readonly boxes: HTMLDivElement[] = [];
   private stylesAdded = false;

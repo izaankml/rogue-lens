@@ -1,6 +1,6 @@
 {
   "name": "rogue-lens",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Browser extension that shows base stats and missing unlocks when hovering an enemy in PokeRogue",
   "license": "AGPL-3.0-only",

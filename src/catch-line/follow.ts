@@ -1,5 +1,5 @@
 // Follows a catch line in the live game, in personal builds only: a panel shows the commands for the
-// turn on screen, the game's menus outline what to choose, and each turn's field is checked against
+// turn on screen, the game's menus color what to choose, and each turn's field is checked against
 // the HP and shields the battle search expected, since a line plays out the same way only when every
 // command goes in as the line gives it.
 
@@ -22,6 +22,7 @@ import {
 } from "../constants.ts";
 import type {
   BoundedObjectView,
+  ColorableTextView,
   CommandUiHandlerView,
   ConfirmUiHandlerView,
   FightUiHandlerView,
@@ -32,7 +33,6 @@ import type {
   PhaserGameView,
   TargetSelectUiHandlerView,
 } from "../game-types.ts";
-import { PALETTES } from "../palettes.ts";
 import { reportError } from "../page-status.ts";
 import type { Settings } from "../settings.ts";
 import { readWindowStyle } from "../window-style.ts";
@@ -48,8 +48,12 @@ import {
 } from "./line-file.ts";
 import { CatchLinePanel, type PanelContent, type PanelText } from "./panel.ts";
 import { CATCH_LINE_DATASET_KEY, CATCH_LINE_EVENT, SEARCH_BATTLE_DATASET_KEY, type SearchBattle } from "./protocol.ts";
+import { SPECIAL_OPTION_COLORS, type TextHighlight, TextHighlighter } from "./text-highlights.ts";
 
-const REFRESH_HINT: PanelText = { text: "Refresh and choose Continue to start over.", tone: "text" };
+const REFRESH_HINT: PanelText = { text: "Refresh and Continue to retry", tone: "text" };
+
+/** What to mark in the game's menus: a text to color, or the Terastallize button, which has no text. */
+type Highlight = TextHighlight | { kind: "area"; area: CanvasArea };
 
 /** How far the battle on screen has come along the line. */
 interface Progress {
@@ -67,7 +71,7 @@ interface Progress {
 /** What the line asks for at the moment, and where the game shows it. */
 interface LineView {
   content: PanelContent;
-  highlights: CanvasArea[];
+  highlights: Highlight[];
 }
 
 let record: CatchLineRecord = EMPTY_CATCH_LINE_RECORD;
@@ -76,7 +80,7 @@ let publishedSearchBattle: string | null = null;
 /** The game's battle style, read once per wave rather than every frame. */
 let battleStyleOfWave: { waveIndex: number; battleStyle: number | null } | null = null;
 /** Created on first use, so that loading this module has no effects of its own. */
-let display: { panel: CatchLinePanel; highlightLayer: HighlightLayer } | null = null;
+let display: { panel: CatchLinePanel; highlightLayer: HighlightLayer; textHighlighter: TextHighlighter } | null = null;
 
 /** Reads the line the bridge publishes, now and each time it changes. */
 export function watchCatchLine(): void {
@@ -95,10 +99,15 @@ export function watchCatchLine(): void {
   window.addEventListener(CATCH_LINE_EVENT, readPublishedRecord);
 }
 
-/** Runs every frame: updates the panel and the outlines, and describes the battle for the toolbar menu. */
+/** Runs every frame: updates the panel and the highlights, and describes the battle for the toolbar menu. */
 export function updateCatchLine(game: PhaserGameView, battleScene: unknown, settings: Settings): void {
-  display ??= { panel: new CatchLinePanel(), highlightLayer: new HighlightLayer() };
-  const { panel, highlightLayer } = display;
+  display ??= { panel: new CatchLinePanel(), highlightLayer: new HighlightLayer(), textHighlighter: new TextHighlighter() };
+  const { panel, highlightLayer, textHighlighter } = display;
+  const hideAll = (): void => {
+    panel.hide();
+    highlightLayer.clear();
+    textHighlighter.clear();
+  };
   try {
     const scene = battleScene as LineBattleSceneView | null;
     const gameVersion = game.config?.gameVersion ?? null;
@@ -106,8 +115,7 @@ export function updateCatchLine(game: PhaserGameView, battleScene: unknown, sett
     const view = settings.enabled && scene ? followLine(scene, gameVersion) : null;
     const canvas = game.canvas;
     if (!view || !scene || !canvas) {
-      panel.hide();
-      highlightLayer.clear();
+      hideAll();
       return;
     }
     const gameArea = canvas.getBoundingClientRect();
@@ -120,11 +128,12 @@ export function updateCatchLine(game: PhaserGameView, battleScene: unknown, sett
       position: record.panelPosition,
       gameArea,
     });
-    const theme = windowStyle ? (windowStyle.isLegacy ? "legacy" : "modern") : "fallback";
-    highlightLayer.show(view.highlights, canvas, uiPixelSize, PALETTES[settings.palette][theme].good);
+    const colors = SPECIAL_OPTION_COLORS[windowStyle?.isLegacy ? "legacy" : "modern"];
+    textHighlighter.show(view.highlights.filter(highlight => highlight.kind !== "area"), colors);
+    const areas = view.highlights.flatMap(highlight => (highlight.kind === "area" ? [highlight.area] : []));
+    highlightLayer.show(areas, canvas, uiPixelSize, colors);
   } catch (error) {
-    panel.hide();
-    highlightLayer.clear();
+    hideAll();
     reportError(error);
   }
 }
@@ -156,7 +165,7 @@ function followLine(scene: LineBattleSceneView, gameVersion: string | null): Lin
   if (progress.offTrack) {
     return {
       content: {
-        title: `Catch line · off track at turn ${progress.offTrack.turn}`,
+        title: `Off track at turn ${progress.offTrack.turn}`,
         rows: [[{ text: progress.offTrack.detail, tone: "missing" }], [REFRESH_HINT]],
       },
       highlights: [],
@@ -164,7 +173,7 @@ function followLine(scene: LineBattleSceneView, gameVersion: string | null): Lin
   }
   const versionRows: PanelContent["rows"] =
     gameVersion && gameVersion !== line.gameVersion
-      ? [[{ text: `Found on game ${line.gameVersion}; this is ${gameVersion}.`, tone: "evolution" }]]
+      ? [[{ text: `Line from game ${line.gameVersion}`, tone: "evolution" }]]
       : [];
   if (turn === 1 && !progress.commandsStarted) {
     return withRows(viewBeforeTurnOne(scene, line, phase), versionRows);
@@ -178,7 +187,7 @@ function followLine(scene: LineBattleSceneView, gameVersion: string | null): Lin
   if (!plannedTurn) {
     return viewAfterLine(scene, line);
   }
-  return withRows(viewTurn(scene, line, plannedTurn, turn, progress.checkedTurns.has(turn)), versionRows);
+  return withRows(viewTurn(scene, line, plannedTurn, turn), versionRows);
 }
 
 /** Whether the battle on screen has the line's enemies. */
@@ -201,7 +210,7 @@ function checkTurn(scene: LineBattleSceneView, current: Progress, turn: number):
   } else {
     // Past the last turn, the foe should have fainted.
     const foe = scene.getEnemyParty()[1 - current.line.catchSlot];
-    detail = foe?.isActive(true) ? `${foe.getNameToRender()} is still standing after the last turn.` : null;
+    detail = foe?.isActive(true) ? `${foe.getNameToRender()} is still standing` : null;
   }
   if (detail) {
     current.offTrack = { turn, detail };
@@ -216,16 +225,16 @@ function describeFieldDifference(scene: LineBattleSceneView, expected: readonly 
   if (!sameSpecies) {
     const expectedPlayers = expected.slice(0, expected.length - scene.getEnemyParty().length);
     const names = expectedPlayers.map(member => nameOfSpecies(scene, member.species));
-    return `Your side should be ${names.join(" and ")}.`;
+    return `Expected ${names.join(" and ")} on your side`;
   }
   for (const [index, pokemon] of field.entries()) {
     const member = expected[index];
     const shields = pokemon.isBoss() ? (pokemon.bossSegmentIndex ?? 0) : 0;
     if (member && shields !== member.shields) {
-      return `${pokemon.getNameToRender()} should have ${member.shields} shields, not ${shields}.`;
+      return `${pokemon.getNameToRender()}: ${shields} shields, expected ${member.shields}`;
     }
     if (member && pokemon.hp !== member.hp) {
-      return `${pokemon.getNameToRender()} should have ${member.hp} HP, not ${pokemon.hp}.`;
+      return `${pokemon.getNameToRender()}: ${pokemon.hp} HP, expected ${member.hp}`;
     }
   }
   return null;
@@ -240,28 +249,28 @@ function viewBeforeTurnOne(scene: LineBattleSceneView, line: CatchLine, phase: L
   const preSwitches = line.turns[0]?.preSwitches ?? [null, null];
   const describeSlot = (species: number | null): PanelText =>
     species === null
-      ? { text: "No, keep it", tone: "text" }
-      : { text: `Yes, send in ${nameOfSpecies(scene, species)}`, tone: "good" };
-  const highlights: CanvasArea[] = [];
+      ? { text: "No", tone: "text" }
+      : { text: `Yes, ${nameOfSpecies(scene, species)}`, tone: "good" };
+  const highlights: Highlight[] = [];
   const confirmHandler = currentHandler<ConfirmUiHandlerView>(scene, CONFIRM_UI_HANDLER_NAME);
   if (confirmHandler && phase?.phaseName === CHECK_SWITCH_PHASE_NAME && phase.fieldIndex !== undefined) {
     const switches = preSwitches[phase.fieldIndex] !== null && preSwitches[phase.fieldIndex] !== undefined;
-    pushArea(highlights, optionLineArea(confirmHandler, switches ? 0 : 1, 2));
+    pushHighlight(highlights, optionLine(confirmHandler, switches ? 0 : 1));
   }
   const partyHandler = currentHandler<PartyUiHandlerView>(scene, PARTY_UI_HANDLER_NAME);
   if (partyHandler?.partyUiMode === PartyUiMode.POST_BATTLE_SWITCH) {
     const fieldIndex = partyHandler.fieldIndex ?? phase?.fieldIndex ?? -1;
     const species = preSwitches[fieldIndex];
     if (species !== null && species !== undefined) {
-      pushArea(highlights, partySlotArea(partyHandler, species));
+      pushHighlight(highlights, partySlotName(partyHandler, species));
     }
   }
   return {
     content: {
-      title: "Catch line · before turn 1",
+      title: "Before turn 1",
       rows: [
-        [{ text: "Switch left?", tone: "text" }, describeSlot(preSwitches[0])],
-        [{ text: "Switch right?", tone: "text" }, describeSlot(preSwitches[1])],
+        [{ text: "Switch left", tone: "text" }, describeSlot(preSwitches[0])],
+        [{ text: "Switch right", tone: "text" }, describeSlot(preSwitches[1])],
       ],
     },
     highlights,
@@ -278,31 +287,22 @@ function viewReplacement(
   const onField = new Set(scene.getPlayerField().filter(pokemon => pokemon.isActive(true)).map(speciesOf));
   const next = finishedTurn.replacements.find(species => !onField.has(species));
   const names = finishedTurn.replacements.map(species => nameOfSpecies(scene, species));
-  const highlights: CanvasArea[] = [];
+  const highlights: Highlight[] = [];
   if (next !== undefined) {
-    pushArea(highlights, partySlotArea(partyHandler, next));
+    pushHighlight(highlights, partySlotName(partyHandler, next));
   }
   return {
     content: {
-      title: `Catch line · after turn ${turn}`,
+      title: `After turn ${turn}`,
       rows: [[{ text: "Send in", tone: "text" }, { text: names.join(", then ") || "anyone", tone: "good" }]],
     },
     highlights,
   };
 }
 
-function viewTurn(
-  scene: LineBattleSceneView,
-  line: CatchLine,
-  plannedTurn: LineTurn,
-  turn: number,
-  checked: boolean,
-): LineView {
+function viewTurn(scene: LineBattleSceneView, line: CatchLine, plannedTurn: LineTurn, turn: number): LineView {
   const field = scene.getPlayerField().filter(pokemon => pokemon.isActive(true));
   const rows: PanelContent["rows"] = [];
-  if (checked) {
-    rows.push([{ text: "On track", tone: "good" }]);
-  }
   for (const pokemon of field) {
     const action = plannedTurn.commands[String(speciesOf(pokemon))];
     if (action) {
@@ -314,10 +314,10 @@ function viewTurn(
   }
   if (plannedTurn.replacements.length > 0) {
     const names = plannedTurn.replacements.map(species => nameOfSpecies(scene, species));
-    rows.push([{ text: `If asked, send in ${names.join(", then ")}`, tone: "text" }]);
+    rows.push([{ text: `If one faints: ${names.join(", then ")}`, tone: "text" }]);
   }
   return {
-    content: { title: `Catch line · turn ${turn} of ${line.turns.length}`, rows },
+    content: { title: `Turn ${turn} of ${line.turns.length}`, rows },
     highlights: findCommandHighlights(scene, plannedTurn),
   };
 }
@@ -326,23 +326,23 @@ function viewTurn(
 function viewAfterLine(scene: LineBattleSceneView, line: CatchLine): LineView {
   const target = scene.getEnemyParty()[line.catchSlot];
   const targetName = target?.getNameToRender() ?? "the Pokémon to catch";
-  const highlights: CanvasArea[] = [];
+  const highlights: Highlight[] = [];
   const commandHandler = currentHandler<CommandUiHandlerView>(scene, COMMAND_UI_HANDLER_NAME);
   if (commandHandler) {
-    pushArea(highlights, commandArea(commandHandler, BattleCommand.BALL));
+    pushHighlight(highlights, commandText(commandHandler, BattleCommand.BALL));
   }
   return {
     content: {
-      title: "Catch line · done",
-      rows: [[{ text: `Throw a Master Ball at ${targetName}.`, tone: "good" }]],
+      title: "Catch",
+      rows: [[{ text: `Master Ball on ${targetName}`, tone: "good" }]],
     },
     highlights,
   };
 }
 
-/** Outlines the command, move, target or Pokémon the line chooses in the menu on screen. */
-function findCommandHighlights(scene: LineBattleSceneView, plannedTurn: LineTurn): CanvasArea[] {
-  const areas: CanvasArea[] = [];
+/** The command, move, target or Pokémon the line chooses in the menu on screen. */
+function findCommandHighlights(scene: LineBattleSceneView, plannedTurn: LineTurn): Highlight[] {
+  const highlights: Highlight[] = [];
   const actionAt = (fieldIndex: number | undefined) => {
     const pokemon = fieldIndex === undefined ? undefined : scene.getPlayerField()[fieldIndex];
     const action = pokemon ? plannedTurn.commands[String(speciesOf(pokemon))] : undefined;
@@ -356,11 +356,11 @@ function findCommandHighlights(scene: LineBattleSceneView, plannedTurn: LineTurn
   if (commandHandler) {
     const planned = actionAt(commandHandler.fieldIndex);
     if (planned?.action.kind === "switch") {
-      pushArea(areas, commandArea(commandHandler, BattleCommand.POKEMON));
+      pushHighlight(highlights, commandText(commandHandler, BattleCommand.POKEMON));
     } else if (planned?.action.tera) {
-      pushArea(areas, teraButtonArea(commandHandler));
+      pushHighlight(highlights, teraButtonArea(commandHandler));
     } else if (planned) {
-      pushArea(areas, commandArea(commandHandler, BattleCommand.FIGHT));
+      pushHighlight(highlights, commandText(commandHandler, BattleCommand.FIGHT));
     }
   } else if (fightHandler) {
     const planned = actionAt(fightHandler.fieldIndex);
@@ -368,20 +368,21 @@ function findCommandHighlights(scene: LineBattleSceneView, plannedTurn: LineTurn
     const container = fightHandler.movesContainer;
     if (planned && action?.kind === "move" && container?.visible) {
       const moveIndex = planned.pokemon.getMoveset().findIndex(move => move.moveId === action.move);
-      pushArea(areas, visibleArea(container.list[moveIndex]));
+      pushHighlight(highlights, visibleText(container.list[moveIndex]));
     }
   } else if (targetHandler) {
+    // The target's name in its HP bar, since the target menu itself has no text.
     const planned = actionAt(targetHandler.fieldIndex);
     if (planned?.action.kind === "move" && planned.action.target !== undefined) {
-      pushArea(areas, visibleArea(findBattler(scene, planned.action.target)?.getSprite()));
+      pushHighlight(highlights, visibleText(findBattler(scene, planned.action.target)?.battleInfo?.nameText));
     }
   } else if (partyHandler?.partyUiMode === PartyUiMode.SWITCH) {
     const planned = actionAt(partyHandler.fieldIndex);
     if (planned?.action.kind === "switch") {
-      pushArea(areas, partySlotArea(partyHandler, planned.action.species));
+      pushHighlight(highlights, partySlotName(partyHandler, planned.action.species));
     }
   }
-  return areas;
+  return highlights;
 }
 
 function describeAction(scene: LineBattleSceneView, pokemon: LinePokemonView, action: LineAction): string {
@@ -416,51 +417,50 @@ function currentHandler<HandlerView>(scene: LineBattleSceneView, handlerName: st
   return handler?.constructor.name === handlerName ? (handler as HandlerView) : null;
 }
 
-function pushArea(areas: CanvasArea[], area: CanvasArea | null): void {
-  if (area) {
-    areas.push(area);
+function pushHighlight(highlights: Highlight[], highlight: Highlight | null): void {
+  if (highlight) {
+    highlights.push(highlight);
   }
 }
 
-function visibleArea(object: BoundedObjectView | undefined): CanvasArea | null {
-  if (!object?.visible) {
+/** A shown text to color. Other display objects, such as images, give `null`. */
+function visibleText(object: BoundedObjectView | ColorableTextView | undefined): Highlight | null {
+  if (!object?.visible || !("setColor" in object) || typeof object.setColor !== "function") {
     return null;
   }
-  const { x, y, width, height } = object.getBounds();
-  return width > 0 && height > 0 ? { x, y, width, height } : null;
+  return { kind: "text", text: object };
 }
 
 /** The command menu's Fight, Ball or Pokémon text. */
-function commandArea(handler: CommandUiHandlerView, command: number): CanvasArea | null {
+function commandText(handler: CommandUiHandlerView, command: number): Highlight | null {
   const container = handler.commandsContainer;
   if (!container?.visible) {
     return null;
   }
   const commandTexts = container.list.filter(child => child.name !== TERA_BUTTON_NAME);
-  return visibleArea(commandTexts[command]);
+  return visibleText(commandTexts[command]);
 }
 
-function teraButtonArea(handler: CommandUiHandlerView): CanvasArea | null {
-  const container = handler.commandsContainer;
-  return container?.visible ? visibleArea(container.list.find(child => child.name === TERA_BUTTON_NAME)) : null;
+function teraButtonArea(handler: CommandUiHandlerView): Highlight | null {
+  const button = handler.commandsContainer?.visible
+    ? handler.commandsContainer.list.find(child => child.name === TERA_BUTTON_NAME)
+    : undefined;
+  if (!button?.visible) {
+    return null;
+  }
+  const { x, y, width, height } = button.getBounds();
+  return width > 0 && height > 0 ? { kind: "area", area: { x, y, width, height } } : null;
 }
 
 /** One line of the yes/no prompt, whose options share one text a line each. */
-function optionLineArea(handler: ConfirmUiHandlerView, lineIndex: number, lineCount: number): CanvasArea | null {
-  if (!handler.optionSelectContainer?.visible) {
-    return null;
-  }
-  const textArea = visibleArea(handler.optionSelectText);
-  if (!textArea) {
-    return null;
-  }
-  const lineHeight = textArea.height / lineCount;
-  return { ...textArea, y: textArea.y + lineHeight * lineIndex, height: lineHeight };
+function optionLine(handler: ConfirmUiHandlerView, line: number): Highlight | null {
+  const text = handler.optionSelectText;
+  return handler.optionSelectContainer?.visible && text?.visible ? { kind: "line", text, line } : null;
 }
 
-function partySlotArea(handler: PartyUiHandlerView, species: number): CanvasArea | null {
+function partySlotName(handler: PartyUiHandlerView, species: number): Highlight | null {
   const slot = handler.partySlots?.find(partySlot => partySlot.getPokemon().species.speciesId === species);
-  return visibleArea(slot?.slotBg);
+  return visibleText(slot?.slotName);
 }
 
 /** The battle on screen, if the battle search could look for a catch line in it. */

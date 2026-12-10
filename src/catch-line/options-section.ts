@@ -75,7 +75,7 @@ export async function addCatchLineSection(before: HTMLElement): Promise<void> {
   about.className = "muted";
   about.textContent =
     "Follows a line from the battle search in pokerogue-endless-tools. On the line's wave, a panel shows each "
-    + "turn's commands, the game's menus outline what to choose, and each turn's HP is checked against the line.";
+    + "turn's commands, the game's menus color what to choose, and each turn's HP is checked against the line.";
 
   const fileLabel = document.createElement("label");
   fileLabel.className = "choice";

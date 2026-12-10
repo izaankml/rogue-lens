@@ -120,14 +120,14 @@ cd ~/projects/pokerogue-endless-tools && pnpm battle-search --catch 2 --save ~/D
 
 It searches from the newest session export in the downloads folder and stops if that export is from another wave. In the Set battle style it adds `--pre-switch none`. The menu also names the game version the PokeRogue checkout must be on. Both folders are set on the settings page under **Catch line**; they stay in the extension's own pages and are never written to the game's page.
 
-Load the `battle-search.line.json` the search writes on the settings page, under **Catch line**. Then refresh the game and choose Continue. On the line's wave, a panel at the top of the game shows:
+Load the `battle-search.line.json` the search writes on the settings page, under **Catch line**. Then refresh the game and choose Continue. On the line's wave, a small panel in the game's tooltip window at the top of the game shows:
 
 - before turn 1, the answer to each switch prompt and who to send in
 - on each turn, every command, with the move's name in the game's language, a Terastallization as "Tera +", and the target by name
 - after a faint, who to send in
 - after the last turn, to throw a Master Ball at the Pokémon to catch
 
-The game's own menus outline what to choose: Fight, Pokémon or the Terastallize button in the command menu, the move, the target, the party slot, Yes or No at the switch prompts, and Ball once the line is done.
+The game's own menus color what to choose, as the Meltan route colors a biome: green, or gold in the legacy theme. That covers Fight, Pokémon or Ball in the command menu, the move, the target's name in its HP bar, the Pokémon's name on the party screen, and Yes or No at the switch prompts. Each text gets its own color back once it is no longer the choice. The Terastallize button has no text, so it is outlined instead.
 
 The battle's rolls are fixed by the save, so as each turn's commands are first asked for, the follower compares the HP and boss shields of the Pokémon on the field with those the search recorded. A difference means a command went in differently from the line, and the panel says which Pokémon differs and to refresh and start over. The panel also notes when the line was found on another game version than the one running. The settings page places the panel at the top left, center or right of the game, and its size follows the tooltip size setting.
 

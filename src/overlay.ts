@@ -298,7 +298,7 @@ function renderSummary(
   }
 }
 
-export function renderTab(title: string, text: GameTextFactory): HTMLElement {
+function renderTab(title: string, text: GameTextFactory): HTMLElement {
   const tab = createElement("div", "tab");
   tab.append(text(title, "text", "title"));
   return tab;

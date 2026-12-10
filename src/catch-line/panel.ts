@@ -6,7 +6,6 @@ import {
   createGameText,
   type GameTextFactory,
   GameWindow,
-  renderTab,
   VIEWPORT_MARGIN,
   type WindowAppearance,
   withClass,
@@ -33,14 +32,19 @@ export interface PanelAppearance extends WindowAppearance {
   gameArea: DOMRect;
 }
 
-// Two columns, names and commands, with lines of text across both. Built in a function, so that
-// loading this module has no effects of its own.
+// The game's tooltip window, with no tab, as the catch unlocks window uses: the title on its first
+// line, then two columns, names and commands, with lines of text across both. Built in a function,
+// so that loading this module has no effects of its own.
 const panelStyles = (): string => `
-.${CLASS_PREFIX}-root[data-kind="catch-line"] { min-width: calc(var(--rogue-lens-px) * 90); }
+.${CLASS_PREFIX}-root[data-kind="catch-line"] {
+  margin-top: 0;
+  padding: 0 calc(var(--rogue-lens-px) * 2) calc(var(--rogue-lens-px) * 0.5);
+  border-image-source: var(--rogue-lens-tooltip-window);
+}
 .${CLASS_PREFIX}-line-rows {
   display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: calc(var(--rogue-lens-px) * 6);
+  grid-template-columns: auto auto;
+  column-gap: calc(var(--rogue-lens-px) * 4);
 }
 .${CLASS_PREFIX}-line-wide { grid-column: 1 / -1; }
 `;
@@ -66,7 +70,7 @@ export class CatchLinePanel extends GameWindow {
       const text: GameTextFactory = (value, tone, kind) =>
         createGameText(value, toneColors[tone], kind, canvasPixelSize);
       element.dataset.kind = "catch-line";
-      element.replaceChildren(renderTab(content.title, text), renderRows(content, text));
+      element.replaceChildren(renderRows(content, text));
       this.renderedKey = renderKey;
     }
     element.style.display = "block";
@@ -81,6 +85,7 @@ export class CatchLinePanel extends GameWindow {
 
 function renderRows(content: PanelContent, text: GameTextFactory): HTMLElement {
   const rows = createElement("div", "line-rows");
+  rows.append(withClass(text(content.title, "heading", "body"), "line-wide"));
   for (const row of content.rows) {
     const [first, second] = row;
     if (second) {
@@ -92,7 +97,7 @@ function renderRows(content: PanelContent, text: GameTextFactory): HTMLElement {
   return rows;
 }
 
-/** Places the window, its tab included, at the top of the game canvas. */
+/** Places the window at the top of the game canvas. */
 function placeAtTop(element: HTMLElement, { position, gameArea, uiPixelSize }: PanelAppearance): void {
   const margin = CORNER_MARGIN * uiPixelSize;
   const { width } = element.getBoundingClientRect();
@@ -105,6 +110,5 @@ function placeAtTop(element: HTMLElement, { position, gameArea, uiPixelSize }: P
     left = gameArea.left + (gameArea.width - width) / 2;
   }
   element.style.left = `${Math.max(left, VIEWPORT_MARGIN)}px`;
-  // The element's top is the top of its margin, which the tab rises into.
   element.style.top = `${Math.max(gameArea.top + margin, VIEWPORT_MARGIN)}px`;
 }
