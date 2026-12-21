@@ -1,6 +1,6 @@
 import { AbilityAttr, DexAttr, MAX_IV, SHARED_DEX_ATTR_MASK } from "./constants.ts";
 import { hasNatureUnlocked, type SummaryContext, UNCAUGHT_DEX_ENTRY } from "./enemy-summary.ts";
-import type { DexEntryView, EnemyPokemonView, SpeciesView } from "./game-types.ts";
+import type { DexEntryView, EnemyPokemonView, GameDataView, SpeciesView } from "./game-types.ts";
 import type { Messages } from "./messages.ts";
 
 /** Who gains an unlock: a starter, or only the caught species as a later stage of its line. */
@@ -78,11 +78,10 @@ export function listCatchUnlocks(enemy: EnemyPokemonView, context: SummaryContex
     false,
   );
 
-  addUnlock(
-    messages.nature,
-    !hasNatureUnlocked(rootDexEntry, enemy.nature),
-    !hasNatureUnlocked(speciesDexEntry, enemy.nature),
-  );
+  const natureScope = getNatureUnlockScope(species, enemy.nature, gameData);
+  if (natureScope) {
+    unlocks.push({ text: messages.nature, scope: natureScope });
+  }
 
   addUnlock(
     messages.iv,
@@ -91,6 +90,23 @@ export function listCatchUnlocks(enemy: EnemyPokemonView, context: SummaryContex
   );
 
   return unlocks;
+}
+
+/**
+ * Who gains a nature that the game saves to a species and every earlier stage of its line, as a
+ * catch and a mint both do, or `null` when every one of those stages already has it.
+ */
+export function getNatureUnlockScope(species: SpeciesView, nature: number, gameData: GameDataView): UnlockScope | null {
+  const lineSpeciesIds = [species.speciesId, ...species.getPrevolutionLevels().map(([speciesId]) => speciesId)];
+  const speciesIdsGainingNature = lineSpeciesIds.filter(speciesId => {
+    const dexEntry = gameData.dexData[speciesId];
+    return !!dexEntry && !hasNatureUnlocked(dexEntry, nature);
+  });
+  // Only starters have starter data.
+  if (speciesIdsGainingNature.some(speciesId => gameData.starterData[speciesId])) {
+    return "starter";
+  }
+  return speciesIdsGainingNature.length > 0 ? "evolution" : null;
 }
 
 /**

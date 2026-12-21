@@ -18,6 +18,8 @@ export interface Settings {
   catchUnlockTint: boolean;
   /** Lists what a catch would unlock when hovering a grayed-out owned icon. */
   catchUnlockList: boolean;
+  /** Colors a new nature in the window shown after a catch by whether the starter gains it. */
+  catchNatureColor: boolean;
   mintLabels: boolean;
   meltanRoute: boolean;
   /** Also highlights biomes whose simulated value is within the tie tolerance of the best. */
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   enemyStarterProgress: true,
   catchUnlockTint: true,
   catchUnlockList: true,
+  catchNatureColor: true,
   mintLabels: true,
   meltanRoute: true,
   meltanRouteNearBest: true,
@@ -66,6 +69,7 @@ export const SETTING_CHOICES: { readonly [Key in keyof Settings]: readonly Setti
   enemyStarterProgress: BOOLEAN_CHOICES,
   catchUnlockTint: BOOLEAN_CHOICES,
   catchUnlockList: BOOLEAN_CHOICES,
+  catchNatureColor: BOOLEAN_CHOICES,
   mintLabels: BOOLEAN_CHOICES,
   meltanRoute: BOOLEAN_CHOICES,
   meltanRouteNearBest: BOOLEAN_CHOICES,

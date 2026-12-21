@@ -17,6 +17,8 @@ The game saves IVs and natures for each species of a line separately. Catching a
 - **Orange**: the starter has it, but at least one later stage does not.
 - **Red**: the starter does not have it.
 
+The Natures count is the starter's, except in orange, where it counts the natures of the enemy's own stage of the line, the stage a catch saves its nature to. Hovering a Charizard whose starter Charmander has every nature can then show 18/25 for Charizard.
+
 Trainer Pokémon, gym leaders' included, cannot be caught, so they show base stats only, with white stat names. Stat names are also white when you have not caught the line's starter.
 
 The game grays out the Poké Ball next to an enemy's name when catching it would unlock a new form, gender, shiny tier or ability. The extension grays it out for a new nature as well, for a perfect 31 IV your starter does not have yet, and, while you hold the IV Scanner, for any IV higher than your starter's.
@@ -27,6 +29,13 @@ Hovering a grayed-out Poké Ball lists the kinds of unlock the catch would bring
 - **Orange**: the starter already has it, but this later stage of the line does not.
 
 Abilities and IVs are saved to the starter, so they are always green. The list reads "Nothing new" when the game grays out the Poké Ball for a form that a catch cannot unlock. A trainer's Pokémon shows no list.
+
+After a catch, the game shows the caught Pokémon in a window beside the field and colors its Nature label blue when the caught species lacks the nature. The extension colors the label instead by who gains the nature, which the catch saves to the caught species and every earlier stage of its line:
+
+- **Green**: the starter gains it.
+- **Orange**: the starter already has it, but a later stage up to the caught Pokémon does not.
+
+The label keeps the game's color when every stage already has the nature.
 
 After you choose a mint as a reward, the party screen labels each slot in place of its HP bar, the way the game labels slots for a TM:
 
@@ -45,7 +54,7 @@ Biomes within 2% of the best are colored as well, unless the settings turn that 
 
 On the starter select screen, hovering a caught starter shows how many of the 25 natures it has unlocked, colored green, orange or red in the same way. The tooltip stays hidden while a menu, filter dropdown or message covers the grid.
 
-The tooltip uses the game's current window type and UI theme (modern or legacy). It stays hidden while one of the game's own tooltips is shown, such as an item's. The Poké Ball tint, the mint labels and the biome choice colors are the only things the extension changes in the game, and it never writes to your save.
+The tooltip uses the game's current window type and UI theme (modern or legacy). It stays hidden while one of the game's own tooltips is shown, such as an item's. The Poké Ball tint, the Nature label after a catch, the mint labels and the biome choice colors are the only things the extension changes in the game, and it never writes to your save.
 
 The extension's own text follows the game's language in English, German, Spanish, French, Italian, Brazilian Portuguese, Japanese, Korean and both forms of Chinese, using the game's own terms where it has them. Other languages show English.
 
@@ -62,7 +71,7 @@ Chrome hides new extensions in its puzzle-piece menu; pin this one there to keep
 
 The settings page can:
 
-- turn each feature on or off: the enemy window and each of its two sections, the extra Poké Ball tint, the unlock list, the mint labels, the starter select natures and the Meltan route, with or without biomes within 2% of the best
+- turn each feature on or off: the enemy window and each of its two sections, the extra Poké Ball tint, the unlock list, the Nature label color after a catch, the mint labels, the starter select natures and the Meltan route, with or without biomes within 2% of the best
 - switch to the color-blind palette, or keep the extension's text in English
 - place the tooltip next to the pointer or in a corner of the game, set its size, add a delay before it shows, or show it only while you hold Ctrl or Alt
 - hide the guide links, log details to the console for a bug report, and reset everything

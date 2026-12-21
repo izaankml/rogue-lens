@@ -1,5 +1,6 @@
 import { highlightMeltanRouteBiomes } from "./biome-select.ts";
 import { updateCatchLine } from "./catch-line/follow.ts";
+import { watchCaughtNatureLabel } from "./catch-nature-color.ts";
 import { summarizeCatchUnlocks } from "./catch-unlocks.ts";
 import {
   BATTLE_UI_HANDLER_NAMES,
@@ -55,6 +56,7 @@ interface HoverTarget {
 /**
  * Every frame, tints owned icons for new unlocks, labels the party screen while a mint's target is
  * chosen, and shows the overlay for the enemy or starter under the pointer, as the settings allow.
+ * It also wraps the game's biome choice and catch window as soon as they exist.
  */
 export function watchGame(game: PhaserGameView): void {
   const overlay = new HoverOverlay();
@@ -114,6 +116,7 @@ export function watchGame(game: PhaserGameView): void {
       const battleScene = game.scene.getScene(BATTLE_SCENE_KEY) as BattleSceneView | null;
       if (battleScene) {
         highlightMeltanRouteBiomes(battleScene);
+        watchCaughtNatureLabel(battleScene);
       }
       const battle = battleScene && getActiveBattle(battleScene, messages);
       if (battle) {

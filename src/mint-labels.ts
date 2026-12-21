@@ -1,3 +1,4 @@
+import { getNatureUnlockScope } from "./catch-unlocks.ts";
 import {
   MINT_MODIFIER_TYPE_NAME,
   MODIFIER_SELECT_UI_HANDLER_NAME,
@@ -5,7 +6,6 @@ import {
   PartyUiMode,
   REWARD_ROW_CURSOR,
 } from "./constants.ts";
-import { hasNatureUnlocked } from "./enemy-summary.ts";
 import type {
   BattleSceneView,
   GameDataView,
@@ -110,16 +110,11 @@ function getSlotLabelKind(pokemon: PlayerPokemonView, nature: number, gameData: 
   if (!gameData.dexData[species.getRootSpeciesId()]?.caughtAttr) {
     return null;
   }
-  const lineSpeciesIds = [species.speciesId, ...species.getPrevolutionLevels().map(([speciesId]) => speciesId)];
-  const speciesIdsGainingNature = lineSpeciesIds.filter(speciesId => {
-    const dexEntry = gameData.dexData[speciesId];
-    return !!dexEntry && !hasNatureUnlocked(dexEntry, nature);
-  });
-  // Only starters have starter data.
-  if (speciesIdsGainingNature.some(speciesId => gameData.starterData[speciesId])) {
+  const scope = getNatureUnlockScope(species, nature, gameData);
+  if (scope === "starter") {
     return "newForStarter";
   }
-  return speciesIdsGainingNature.length > 0 ? "newForEvolution" : "owned";
+  return scope === "evolution" ? "newForEvolution" : "owned";
 }
 
 /** Shows the label in place of the HP bar, as `PartySlot.setup` does for a TM. */

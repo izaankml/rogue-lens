@@ -74,7 +74,8 @@ interface StarterLine {
 export function summarizeEnemy(enemy: EnemyPokemonView, context: SummaryContext): EnemySummary {
   const baseStats = getSpeciesBaseStats(enemy);
   const starterLine = enemy.hasTrainer() ? null : findCaughtStarterLine(enemy.species.getRootSpeciesId(), context);
-  const { messages } = context;
+  const { gameData, messages } = context;
+  const stageDexEntry = gameData.dexData[enemy.species.speciesId] ?? UNCAUGHT_DEX_ENTRY;
   return {
     kind: "enemy",
     title: messages.enemyTitle(enemy.name, enemy.level),
@@ -86,7 +87,7 @@ export function summarizeEnemy(enemy: EnemyPokemonView, context: SummaryContext)
         : "info",
     })),
     baseStatTotal: baseStats.reduce((total, value) => total + value, 0),
-    starterProgress: starterLine ? listStarterProgress(starterLine, context.gameData, messages) : [],
+    starterProgress: starterLine ? listStarterProgress(starterLine, stageDexEntry, gameData, messages) : [],
   };
 }
 
@@ -150,8 +151,10 @@ function findCaughtStarterLine(speciesId: number, { gameData, findStarterSpecies
   return { speciesId, species, starterEntry, dexEntries: getLineDexEntries(gameData, dexEntry, species) };
 }
 
+/** `stageDexEntry` is the dex entry of the enemy's own stage of the line. */
 function listStarterProgress(
   { speciesId, species, starterEntry, dexEntries }: StarterLine,
+  stageDexEntry: DexEntryView,
   gameData: GameDataView,
   messages: Messages,
 ): ProgressItem[] {
@@ -171,17 +174,27 @@ function listStarterProgress(
       text: messages.costReduction(starterEntry.valueReduction, VALUE_REDUCTION_MAX),
       state: starterEntry.valueReduction >= VALUE_REDUCTION_MAX ? "done" : "missing",
     },
-    getNatureProgress(dexEntries, messages),
+    getNatureProgress(dexEntries, messages, stageDexEntry),
     getVariantProgress(dexEntries.starter, species, messages),
     { text: messages.candy(starterEntry.candyCount, eggCandyCost), state: "info" },
   ];
 }
 
-/** How many natures the starter has unlocked, out of all of them, rated across its line. */
-export function getNatureProgress(dexEntries: LineDexEntries, messages: Messages): ProgressItem {
+/**
+ * How many natures the starter has unlocked, out of all of them, rated across its line. Once the
+ * starter has every nature but a later stage does not, it counts those of `stageDexEntry` instead,
+ * the stage that a catch saves natures to.
+ */
+export function getNatureProgress(
+  dexEntries: LineDexEntries,
+  messages: Messages,
+  stageDexEntry: DexEntryView = dexEntries.starter,
+): ProgressItem {
+  const state = getLineProgressState(dexEntries, dexEntry => countUnlockedNatures(dexEntry) === NATURE_NAMES.length);
+  const countedDexEntry = state === "starterOnly" ? stageDexEntry : dexEntries.starter;
   return {
-    text: messages.natures(countUnlockedNatures(dexEntries.starter), NATURE_NAMES.length),
-    state: getLineProgressState(dexEntries, dexEntry => countUnlockedNatures(dexEntry) === NATURE_NAMES.length),
+    text: messages.natures(countUnlockedNatures(countedDexEntry), NATURE_NAMES.length),
+    state,
   };
 }
 

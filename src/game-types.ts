@@ -19,8 +19,21 @@ export interface BattleSceneView {
   /** The player's held and persistent items. */
   modifiers?: readonly object[];
   ui?: UiView;
+  /** The window that slides in beside the field when a wild Pokémon is caught. */
+  pokemonInfoContainer?: PokemonInfoContainerView;
   textures: TextureManagerView;
   getEnemyField(active?: boolean): EnemyPokemonView[];
+}
+
+/** The window shown when a wild Pokémon is caught, by `AttemptCapturePhase` and Mystery Encounters. */
+export interface PokemonInfoContainerView {
+  /** Draws the window for the caught Pokémon and slides it in. */
+  show(pokemon: EnemyPokemonView, ...rest: unknown[]): Promise<void>;
+  /**
+   * The "Nature:" label, which `show` colors blue when the caught species lacks the nature.
+   * Private in the game's types.
+   */
+  pokemonNatureLabelText?: TextView;
 }
 
 export interface UiView {

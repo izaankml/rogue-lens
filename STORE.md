@@ -21,6 +21,7 @@ Text and answers for publishing to the Chrome Web Store, Firefox Add-ons and Edg
 >
 > The extension also:
 > • grays out the Poké Ball beside an enemy's name when catching it would unlock a new nature or IV, as the game does for new forms and shinies, and lists the unlocks when you hover it
+> • colors a new nature after a catch by whether your starter or only its evolution gains it
 > • labels your party with what a mint would unlock
 > • shows each starter's unlocked natures on the starter select screen
 > • highlights the biome choice most likely to lead to a Meltan in classic runs
