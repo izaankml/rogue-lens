@@ -17,7 +17,7 @@ The game saves IVs and natures for each species of a line separately. Catching a
 - **Orange**: the starter has it, but at least one later stage does not.
 - **Red**: the starter does not have it.
 
-The Natures count is the starter's, except in orange, where it counts the natures of the enemy's own stage of the line, the stage a catch saves its nature to. Hovering a Charizard whose starter Charmander has every nature can then show 18/25 for Charizard.
+In the enemy window, the Natures color covers only the stages a catch saves its nature to: the enemy's own and every earlier one. A Wormadam shows green once Burmy and Wormadam have every nature, even if Mothim does not. The count is the starter's, except in orange, where it is that of the enemy's own stage, or of an earlier stage if the enemy's own is complete. Hovering a Charizard whose starter Charmander has every nature can then show 18/25 for Charizard.
 
 Trainer Pokémon, gym leaders' included, cannot be caught, so they show base stats only, with white stat names. Stat names are also white when you have not caught the line's starter.
 
@@ -52,7 +52,7 @@ The ranking comes from a simulation of the game's rules: random trainer waves, t
 
 Biomes within 2% of the best are colored as well, unless the settings turn that off. When no offered biome still reaches a Scientist before Meltan evolves, none is colored.
 
-On the starter select screen, hovering a caught starter shows how many of the 25 natures it has unlocked, colored green, orange or red in the same way. The tooltip stays hidden while a menu, filter dropdown or message covers the grid.
+On the starter select screen, hovering a caught starter shows how many of the 25 natures it has unlocked, colored green, orange or red by its whole line. The tooltip stays hidden while a menu, filter dropdown or message covers the grid.
 
 The tooltip uses the game's current window type and UI theme (modern or legacy). It stays hidden while one of the game's own tooltips is shown, such as an item's. The Poké Ball tint, the Nature label after a catch, the mint labels and the biome choice colors are the only things the extension changes in the game, and it never writes to your save.
 
