@@ -20,12 +20,6 @@ const WINDOW_TEXTURE_KEY = new RegExp(`^(window_\\d+)(${LEGACY_TEXTURE_SUFFIX})?
 
 const imageUrlsByTextureKey = new Map<string, string>();
 
-/** Whether the game draws its windows in the legacy UI theme, read as `readWindowStyle` does. */
-export function isLegacyTheme(battleScene: BattleSceneView): boolean {
-  const keyParts = WINDOW_TEXTURE_KEY.exec(battleScene.ui?.tooltipBg?.texture?.key ?? "");
-  return keyParts?.[2] === LEGACY_TEXTURE_SUFFIX;
-}
-
 /** Reads the style from the game's own tooltip window, so it follows setting changes. */
 export function readWindowStyle(battleScene: BattleSceneView): WindowStyle | null {
   const textureKey = battleScene.ui?.tooltipBg?.texture?.key;

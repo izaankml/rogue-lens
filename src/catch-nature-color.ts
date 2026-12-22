@@ -3,7 +3,6 @@ import type { BattleSceneView, EnemyPokemonView, PokemonInfoContainerView, TextV
 import { getSettings } from "./page-settings.ts";
 import { reportError } from "./page-status.ts";
 import { PALETTES, type TextTone } from "./palettes.ts";
-import { isLegacyTheme } from "./window-style.ts";
 
 const TONES_BY_SCOPE: Record<UnlockScope, TextTone> = { starter: "good", evolution: "evolution" };
 
@@ -28,7 +27,7 @@ export function watchCaughtNatureLabel(battleScene: BattleSceneView): void {
     // `show` sets the label's colors before it returns, so these replace them.
     const label = container.pokemonNatureLabelText;
     if (scope && label) {
-      colorLabel(battleScene, label, scope);
+      colorLabel(label, scope);
     }
     return shown;
   };
@@ -47,10 +46,13 @@ function findCaughtNatureScope(battleScene: BattleSceneView, pokemon: EnemyPokem
   }
 }
 
-function colorLabel(battleScene: BattleSceneView, label: TextView, scope: UnlockScope): void {
+/**
+ * The window draws its colored text in the game's own styles in either theme, as `show` does with
+ * `SUMMARY_BLUE`. In the standard palette these are `SUMMARY_GREEN` and `PERFECT_IV`.
+ */
+function colorLabel(label: TextView, scope: UnlockScope): void {
   try {
-    const theme = isLegacyTheme(battleScene) ? "legacy" : "modern";
-    const { fill, shadow } = PALETTES[getSettings().palette][theme][TONES_BY_SCOPE[scope]];
+    const { fill, shadow } = PALETTES[getSettings().palette].modern[TONES_BY_SCOPE[scope]];
     label.setColor(fill);
     label.setShadowColor(shadow);
   } catch (error) {
