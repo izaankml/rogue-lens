@@ -119,8 +119,22 @@ const STYLES = `
   border-radius: 6px;
   background: rgb(22, 24, 33);
 }
-/* Headings sit in the centre column, with any side note right-aligned in the last one. */
-.${CLASS_PREFIX}-heading-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; }
+/* Headings sit in the centre column, with any side notes at the left and right edges. */
+.${CLASS_PREFIX}-heading-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  column-gap: calc(var(--rogue-lens-px) * 4);
+}
+.${CLASS_PREFIX}-heading-row > * { grid-row: 1; }
+/* Raised toward the window's corner, but less so where it reaches under the title tab. */
+.${CLASS_PREFIX}-heading-start-note {
+  position: relative;
+  top: calc(var(--rogue-lens-px) * -3);
+  grid-column: 1;
+  justify-self: start;
+}
+.${CLASS_PREFIX}-heading-start-note.${CLASS_PREFIX}-under-tab { top: calc(var(--rogue-lens-px) * -1); }
 .${CLASS_PREFIX}-heading-title { grid-column: 2; }
 .${CLASS_PREFIX}-heading-note { grid-column: 3; justify-self: end; }
 .${CLASS_PREFIX}-heading-row + .${CLASS_PREFIX}-heading-row,
@@ -259,6 +273,9 @@ export class HoverOverlay extends GameWindow {
       );
       this.opensRightOfPointer = summary.kind === "unlocks";
       this.renderedKey = renderKey;
+      // The window can only be measured while it is displayed.
+      element.style.display = "block";
+      keepStartNoteClearOfTab(element);
     }
     element.style.display = "block";
     if (appearance.position === "pointer") {
@@ -276,6 +293,16 @@ export class HoverOverlay extends GameWindow {
   /** Makes the next `show` rebuild the window, after a setting that changes its content. */
   invalidate(): void {
     this.renderedKey = null;
+  }
+}
+
+/** Lowers the note in the top left corner when it is long enough to reach under the title tab. */
+function keepStartNoteClearOfTab(element: HTMLElement): void {
+  const startNote = element.querySelector(`.${CLASS_PREFIX}-heading-start-note`);
+  const tab = element.querySelector(`.${CLASS_PREFIX}-tab`);
+  if (startNote && tab) {
+    const reachesTab = startNote.getBoundingClientRect().right > tab.getBoundingClientRect().left;
+    startNote.classList.toggle(`${CLASS_PREFIX}-under-tab`, reachesTab);
   }
 }
 
@@ -352,6 +379,10 @@ function renderEnemyBody(
     const progress = createElement("div", "progress");
     progress.append(...summary.starterProgress.map(item => text(item.text, PROGRESS_TONES[item.state], "body")));
     nodes.push(progressHeading, progress);
+  }
+  // The rarity goes in the top left corner, beside the heading of the first section shown.
+  if (summary.rarity !== null) {
+    nodes[0]?.prepend(withClass(text(summary.rarity, "text", "heading"), "heading-start-note"));
   }
   return nodes;
 }

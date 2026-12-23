@@ -13,7 +13,9 @@ export interface PhaserGameView {
 
 export interface BattleSceneView {
   gameData?: GameDataView;
-  currentBattle?: { waveIndex: number } | null;
+  /** `battleType` is a `BattleType` value. */
+  currentBattle?: { waveIndex: number; battleType: number } | null;
+  arena?: ArenaView;
   gameMode?: { isClassic: boolean };
   phaseManager?: { getCurrentPhase(): { phaseName: string } | null };
   /** The player's held and persistent items. */
@@ -23,6 +25,14 @@ export interface BattleSceneView {
   pokemonInfoContainer?: PokemonInfoContainerView;
   textures: TextureManagerView;
   getEnemyField(active?: boolean): EnemyPokemonView[];
+}
+
+export interface ArenaView {
+  /**
+   * The species that appear in the biome at the current time of day, by `BiomePoolTier`. Private
+   * in the game's types.
+   */
+  pokemonPool?: Record<number, readonly number[] | undefined>;
 }
 
 /** The window shown when a wild Pokémon is caught, by `AttemptCapturePhase` and Mystery Encounters. */
@@ -180,6 +190,9 @@ export interface SpeciesView {
   /** Localized species name. */
   name: string;
   ability2: number;
+  subLegendary: boolean;
+  legendary: boolean;
+  mythical: boolean;
   getRootSpeciesId(forStarter?: boolean): number;
   /** Every earlier stage of the species' line, each with the level it evolves at. */
   getPrevolutionLevels(): readonly (readonly [speciesId: number, level: number])[];
@@ -210,6 +223,7 @@ export interface EnemyPokemonView {
   /** The current form of the fusion species. Only valid for a fusion. */
   getFusionSpeciesForm(ignoreOverride?: boolean): SpeciesFormView;
   isFusion(): boolean;
+  isBoss(): boolean;
   getDexAttr(): bigint;
   getSprite(): SpriteView | undefined;
   hasTrainer(): boolean;
@@ -244,6 +258,12 @@ export interface SpriteView {
 }
 
 export interface TransformMatrixView {
+  /** Horizontal and vertical scale, for an object that is not rotated. */
+  a: number;
+  d: number;
+  /** Position on the canvas. */
+  tx: number;
+  ty: number;
   applyInverse(x: number, y: number): { x: number; y: number };
 }
 

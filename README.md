@@ -8,8 +8,11 @@ The extension reads your save data from the running game and shows it where you 
 
 Hovering an enemy Pokémon's sprite in battle shows:
 
+- in the top left corner, a wild Pokémon's rarity in the current biome at the current time of day, from Common to Ultra Rare, or from Boss to Boss Ultra Rare for a boss, as the Pokédex names them; when the biome lists only another stage of its line, the rarity is that stage's, and a Pokémon from a Mystery Encounter or from outside the biome's list shows none
 - its species' own base stats and base stat total, without items such as vitamins or Shuckle Juice, challenges such as Flip Stat, or the halving in Spliced Endless; a fusion averages both species
 - its starter's progress: passive, egg moves, cost reduction, natures, shiny variants, and candy against the price of a same-species egg
+
+The area to hover is the one the enemy covers at rest, as recorded while the game waits for your command. It stays the same through the turn's animations, so the window does not switch to the other enemy of a double battle under a still pointer.
 
 The game saves IVs and natures for each species of a line separately. Catching a Pokémon saves its nature to its own species and every earlier stage, but its IVs only to the starter; evolving one of your Pokémon saves both to the species it evolves into. Each stat name and the Natures count are colored by how far through the line that progress is complete. The color-blind palette in the settings uses blue, yellow and pink in place of green, orange and red.
 

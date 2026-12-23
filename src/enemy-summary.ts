@@ -48,6 +48,8 @@ export const UNCAUGHT_DEX_ENTRY: DexEntryView = { seenCount: 0, caughtAttr: 0n, 
 export interface EnemySummary {
   kind: "enemy";
   title: string;
+  /** The enemy's rarity in the current biome; `null` when it does not come from the biome's pools. */
+  rarity: string | null;
   baseStats: BaseStat[];
   baseStatTotal: number;
   /** Starter progress; empty for a trainer's Pokémon, which cannot be caught. */
@@ -60,6 +62,8 @@ export interface SummaryContext {
   hasIvScanner: boolean;
   /** Looks up a starter species, which the enemy object does not reference directly. */
   findStarterSpecies(speciesId: number): SpeciesView | undefined;
+  /** The enemy's `BiomePoolTier` in the current biome, or `null` without one. */
+  findEnemyRarity(enemy: EnemyPokemonView): number | null;
   messages: Messages;
 }
 
@@ -76,9 +80,11 @@ export function summarizeEnemy(enemy: EnemyPokemonView, context: SummaryContext)
   const starterLine = enemy.hasTrainer() ? null : findCaughtStarterLine(enemy.species.getRootSpeciesId(), context);
   const { gameData, messages } = context;
   const catchDexEntries = listCatchDexEntries(enemy.species, gameData);
+  const rarity = context.findEnemyRarity(enemy);
   return {
     kind: "enemy",
     title: messages.enemyTitle(enemy.name, enemy.level),
+    rarity: rarity === null ? null : (messages.rarities[rarity] ?? null),
     baseStats: baseStats.map((value, statIndex) => ({
       label: messages.statLabels[statIndex] ?? "?",
       value,

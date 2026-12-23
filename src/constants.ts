@@ -191,6 +191,14 @@ export const PartyUiMode = {
 /** `BattleType.WILD` from `src/enums/battle-type.ts`. */
 export const WILD_BATTLE_TYPE = 0;
 
+/**
+ * `BiomePoolTier` values from `src/enums/biome-pool-tier.ts`, each group from the most common to
+ * the rarest: Common, Uncommon, Rare, Super Rare and Ultra Rare, then the boss tiers Boss, Boss
+ * Rare, Boss Super Rare and Boss Ultra Rare.
+ */
+export const REGULAR_POOL_TIERS: readonly number[] = [0, 1, 2, 3, 4];
+export const BOSS_POOL_TIERS: readonly number[] = [5, 6, 7, 8];
+
 /** `BattleStyle.SET` from `src/enums/battle-style.ts`, in which the game skips the switch prompts as a battle starts. */
 export const SET_BATTLE_STYLE = 1;
 
@@ -210,7 +218,7 @@ export const BattleCommand = {
 /** Name of the command menu's Terastallize button. */
 export const TERA_BUTTON_NAME = "terastallize-button";
 
-/** `phaseName` values the catch line follower acts on. */
+/** `phaseName` values of the phases that wait for a turn's command and for the switch prompt as a battle starts. */
 export const COMMAND_PHASE_NAME = "CommandPhase";
 export const CHECK_SWITCH_PHASE_NAME = "CheckSwitchPhase";
 

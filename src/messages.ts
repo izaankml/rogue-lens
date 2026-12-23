@@ -1,6 +1,7 @@
 // The extension's own text in each language the game is fully translated into. Terms the game
 // also uses are taken from its locale files (`pokemon-info`, `pokedex-ui-handler`,
-// `starter-select-ui-handler`, `filter-bar` and `common`), so the overlay words things as the game does.
+// `starter-select-ui-handler`, `filter-bar`, `biomes` and `common`), so the overlay words things as
+// the game does.
 
 export const MESSAGE_LANGUAGES = ["en", "de", "es-ES", "fr", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant"] as const;
 export type MessageLanguage = (typeof MESSAGE_LANGUAGES)[number];
@@ -39,6 +40,8 @@ interface MessageTable {
   newNature: string;
   owned: string;
   noEffect: string;
+  /** Names of the biome rarities, in `BiomePoolTier` order: five regular tiers, then four boss tiers. */
+  rarities: readonly [string, string, string, string, string, string, string, string, string];
 }
 
 const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
@@ -71,6 +74,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "New Nature",
     owned: "Owned",
     noEffect: "No effect",
+    rarities: [
+      "Common",
+      "Uncommon",
+      "Rare",
+      "Super Rare",
+      "Ultra Rare",
+      "Boss",
+      "Boss Rare",
+      "Boss Super Rare",
+      "Boss Ultra Rare",
+    ],
   },
   de: {
     level: "Lv.",
@@ -101,6 +115,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "Neues Wesen",
     owned: "Vorhanden",
     noEffect: "Keine Wirkung",
+    rarities: [
+      "Gewöhnlich",
+      "Ungewöhnlich",
+      "Selten",
+      "Sehr selten",
+      "Ultra selten",
+      "Boss",
+      "Boss selten",
+      "Boss sehr selten",
+      "Boss ultra selten",
+    ],
   },
   "es-ES": {
     level: "Nv.",
@@ -131,6 +156,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "Nueva naturaleza",
     owned: "Obtenida",
     noEffect: "Sin efecto",
+    rarities: [
+      "Común",
+      "Poco común",
+      "Raro",
+      "Super raro",
+      "Ultra raro",
+      "Jefe",
+      "Jefe Raro",
+      "Jefe Super Raro",
+      "Jefe Ultra Raro",
+    ],
   },
   fr: {
     level: "N.",
@@ -161,6 +197,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "Nouvelle nature",
     owned: "Obtenue",
     noEffect: "Sans effet",
+    rarities: [
+      "Commun",
+      "Peu commun",
+      "Rare",
+      "Super Rare",
+      "Hyper Rare",
+      "Boss",
+      "Boss Rare",
+      "Boss Super Rare",
+      "Boss Hyper Rare",
+    ],
   },
   it: {
     level: "L.",
@@ -191,6 +238,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "Nuova natura",
     owned: "Ottenuta",
     noEffect: "Nessun effetto",
+    rarities: [
+      "Comune",
+      "Non comune",
+      "Raro",
+      "Super raro",
+      "Ultra raro",
+      "Boss",
+      "Boss raro",
+      "Boss super raro",
+      "Boss ultra raro",
+    ],
   },
   "pt-BR": {
     level: "Nv.",
@@ -221,6 +279,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "Nova natureza",
     owned: "Obtida",
     noEffect: "Sem efeito",
+    rarities: [
+      "Comum",
+      "Incomum",
+      "Raro",
+      "Super Raro",
+      "Ultra Raro",
+      "Chefe",
+      "Chefe Raro",
+      "Chefe Super Raro",
+      "Chefe Ultra Raro",
+    ],
   },
   ja: {
     level: "Lv.",
@@ -251,6 +320,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "新しい性格",
     owned: "解放済み",
     noEffect: "効果なし",
+    rarities: [
+      "コモン",
+      "アンコモン",
+      "レア",
+      "スーパーレア",
+      "ウルトラレア",
+      "ボス",
+      "レアボス",
+      "スーパーレアボス",
+      "ウルトラレアボス",
+    ],
   },
   ko: {
     level: "Lv.",
@@ -281,6 +361,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "새 성격",
     owned: "해금됨",
     noEffect: "효과 없음",
+    rarities: [
+      "보통",
+      "드묾",
+      "레어",
+      "슈퍼 레어",
+      "하이퍼 레어",
+      "보스",
+      "레어 보스",
+      "슈퍼 레어 보스",
+      "하이퍼 레어 보스",
+    ],
   },
   "zh-Hans": {
     level: "Lv.",
@@ -311,6 +402,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "新性格",
     owned: "已解锁",
     noEffect: "无效果",
+    rarities: [
+      "普通",
+      "罕见",
+      "稀有",
+      "非常稀有",
+      "极其稀有",
+      "Boss",
+      "Boss：稀有",
+      "Boss：非常稀有",
+      "Boss：极其稀有",
+    ],
   },
   "zh-Hant": {
     level: "Lv.",
@@ -341,6 +443,17 @@ const MESSAGE_TABLES: Record<MessageLanguage, MessageTable> = {
     newNature: "新性格",
     owned: "已解鎖",
     noEffect: "無效果",
+    rarities: [
+      "普通",
+      "罕見",
+      "稀有",
+      "非常稀有",
+      "極其稀有",
+      "Boss",
+      "Boss：稀有",
+      "Boss：非常稀有",
+      "Boss：極其稀有",
+    ],
   },
 };
 
@@ -376,6 +489,8 @@ export interface Messages {
   newNature: string;
   owned: string;
   noEffect: string;
+  /** Names of the biome rarities, in `BiomePoolTier` order. */
+  rarities: readonly string[];
 }
 
 const messagesByLanguage = new Map<MessageLanguage, Messages>();
@@ -411,6 +526,7 @@ function createMessages(language: MessageLanguage, table: MessageTable): Message
     newNature: table.newNature,
     owned: table.owned,
     noEffect: table.noEffect,
+    rarities: table.rarities,
     enemyTitle: (name, level) => `${name}  ${table.level} ${level}`,
     baseStatTotal: total => `${table.baseStatTotal} ${total}`,
     eggMoves: (count, total) => progress(table.eggMoves, count, total),

@@ -16,6 +16,7 @@ Text and answers for publishing to the Chrome Web Store, Firefox Add-ons and Edg
 >
 > Hover an enemy in battle to see:
 > • its species' base stats and base stat total
+> • a wild Pokémon's rarity in the current biome
 > • your starter's progress for its line: passive, egg moves, cost reduction, natures, shiny variants and candy
 > • which perfect IVs and natures your starter and its evolutions still lack
 >
