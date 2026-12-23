@@ -1,7 +1,7 @@
 import { highlightMeltanRouteBiomes } from "./biome-select.ts";
 import { updateCatchLine } from "./catch-line/follow.ts";
-import { watchCaughtNatureLabel } from "./catch-nature-color.ts";
 import { summarizeCatchUnlocks } from "./catch-unlocks.ts";
+import { watchCatchWindow } from "./catch-window-colors.ts";
 import {
   BATTLE_UI_HANDLER_NAMES,
   CONFIRM_UI_HANDLER_NAME,
@@ -116,7 +116,7 @@ export function watchGame(game: PhaserGameView): void {
       const battleScene = game.scene.getScene(BATTLE_SCENE_KEY) as BattleSceneView | null;
       if (battleScene) {
         highlightMeltanRouteBiomes(battleScene);
-        watchCaughtNatureLabel(battleScene);
+        watchCatchWindow(battleScene);
       }
       const battle = battleScene && getActiveBattle(battleScene, messages);
       if (battle) {

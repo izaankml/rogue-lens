@@ -34,6 +34,11 @@ export interface PokemonInfoContainerView {
    * Private in the game's types.
    */
   pokemonNatureLabelText?: TextView;
+  /**
+   * The blue "(+)" beside the shiny icon, which `show` makes visible when the caught species lacks
+   * the shiny tier, or lacks a non-shiny. Private in the game's types.
+   */
+  pokemonShinyNewIcon?: TextView;
 }
 
 export interface UiView {

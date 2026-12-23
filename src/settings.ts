@@ -18,7 +18,7 @@ export interface Settings {
   catchUnlockTint: boolean;
   /** Lists what a catch would unlock when hovering a grayed-out owned icon. */
   catchUnlockList: boolean;
-  /** Colors a new nature in the window shown after a catch by whether the starter gains it. */
+  /** Colors a new nature or shiny in the window shown after a catch by whether the starter gains it. */
   catchNatureColor: boolean;
   mintLabels: boolean;
   meltanRoute: boolean;

@@ -59,8 +59,11 @@ export function listCatchUnlocks(enemy: EnemyPokemonView, context: SummaryContex
   const dexAttr = enemy.getDexAttr();
   const rootMissingAttr = getMissingDexAttr(dexAttr, context.findStarterSpecies(rootSpeciesId), rootDexEntry);
   const speciesMissingAttr = getMissingDexAttr(dexAttr, species, speciesDexEntry);
+  const shininessScope = getShininessUnlockScope(enemy, context);
+  if (shininessScope) {
+    unlocks.push({ text: describeShininess(dexAttr, messages), scope: shininessScope });
+  }
   const dexAttrGroups: [text: string, attr: bigint][] = [
-    [describeShininess(dexAttr, messages), dexAttr & SHININESS_DEX_ATTR_MASK],
     [messages.gender, dexAttr & GENDER_DEX_ATTR_MASK],
     [messages.form, dexAttr & FORM_DEX_ATTR_MASK],
   ];
@@ -107,6 +110,32 @@ export function getNatureUnlockScope(species: SpeciesView, nature: number, gameD
     return "starter";
   }
   return speciesIdsGainingNature.length > 0 ? "evolution" : null;
+}
+
+/**
+ * Who gains the Pokémon's shiny tier, or its being non-shiny, from a catch, or `null` when the
+ * caught species and every starter in its line already have it.
+ */
+export function getShininessUnlockScope(
+  pokemon: EnemyPokemonView,
+  { gameData, findStarterSpecies }: Pick<SummaryContext, "gameData" | "findStarterSpecies">,
+): UnlockScope | null {
+  const { species } = pokemon;
+  const shininessAttr = pokemon.getDexAttr() & SHININESS_DEX_ATTR_MASK;
+  const lacksShininess = (speciesId: number, lineSpecies: SpeciesView | undefined): boolean =>
+    getMissingDexAttr(shininessAttr, lineSpecies, gameData.dexData[speciesId] ?? UNCAUGHT_DEX_ENTRY) !== 0n;
+  // Only starters have starter data.
+  const earlierStarterIds = species
+    .getPrevolutionLevels()
+    .map(([speciesId]) => speciesId)
+    .filter(speciesId => gameData.starterData[speciesId]);
+  if (earlierStarterIds.some(speciesId => lacksShininess(speciesId, findStarterSpecies(speciesId)))) {
+    return "starter";
+  }
+  if (!lacksShininess(species.speciesId, species)) {
+    return null;
+  }
+  return gameData.starterData[species.speciesId] ? "starter" : "evolution";
 }
 
 /**

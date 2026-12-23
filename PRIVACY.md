@@ -23,7 +23,7 @@ It uses this only to draw its tooltips and labels in that tab. It keeps none of 
 
 ## What it changes in the game
 
-It tints the Poké Ball next to an enemy's name, recolors the Nature label in the window shown after a catch, labels party slots when you choose a mint's target, and colors biome choices on the route to a Meltan. It never writes to your save data and never contacts the game's server on your behalf.
+It tints the Poké Ball next to an enemy's name, recolors the Nature label and the shiny (+) in the window shown after a catch, labels party slots when you choose a mint's target, and colors biome choices on the route to a Meltan. It never writes to your save data and never contacts the game's server on your behalf.
 
 ## What it stores
 
